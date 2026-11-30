@@ -57,7 +57,7 @@ The desktop widget needs an Apple Development certificate: macOS 26 and later dr
 
 ## Continuous build
 
-Every push builds the app on GitHub Actions on macOS 15 with Xcode 16, with the newest Xcode on macOS 26, and on macOS 26 with only the newest Command Line Tools Apple offers for it. It checks the widget's signature and sandbox, has macOS register the widget, launches the app for 10 seconds to catch crashes on startup, and checks that it wrote the widget's snapshot. It also draws the widget at each size, light and dark, with `scripts/widget-previews.swift`; the images are under the run's artifacts. A separate check fails the build if any SwiftUI macro such as `@State` appears in the sources, because on the macOS 27 SDK those need a plugin that only Xcode ships. See `.github/workflows/build.yml`.
+Every push builds the app on GitHub Actions on macOS 15 with Xcode 16, with the newest Xcode on macOS 26, and on macOS 26 with only the newest Command Line Tools Apple offers for it. It checks the widget's signature and sandbox, has macOS register the widget, launches the app for 10 seconds to catch crashes on startup, and checks that it wrote the widget's snapshot. It also draws the widget at each size with `scripts/widget-previews.swift`: light, dark, and vibrant, an imitation of how macOS draws widgets in one tint while another app is in front. The images are under the run's artifacts. A separate check fails the build if any SwiftUI macro such as `@State` appears in the sources, because on the macOS 27 SDK those need a plugin that only Xcode ships. See `.github/workflows/build.yml`.
 
 ## Editing in Xcode
 
