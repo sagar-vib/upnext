@@ -75,11 +75,8 @@ enum WidgetSnapshotBuilder {
             }
             rows += section.items.map { row($0, at: date) }
         }
-        let day = workDay.start(containing: date)
         return WidgetSnapshot.Entry(
             date: date,
-            weekday: Fmt.weekday(day),
-            monthDay: Fmt.monthDay(day),
             featured: featured.map {
                 WidgetSnapshot.Featured(event: event($0, at: date), label: Fmt.relative($0, now: date, workDay: workDay))
             },
