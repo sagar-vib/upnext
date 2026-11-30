@@ -8,6 +8,7 @@ import WidgetKit
 struct AgendaWidgetView: View {
     let entry: AgendaEntry
     @Environment(\.widgetFamily) private var family
+    @Environment(\.widgetRenderingMode) private var renderingMode
 
     /// A small widget has only one click target, so it joins when the top meeting has a link,
     /// and otherwise opens the dropdown. Larger widgets open the dropdown, with Join on its own.
@@ -20,6 +21,7 @@ struct AgendaWidgetView: View {
 
     var body: some View {
         AgendaContent(entry: entry, family: family)
+            .environment(\.widgetIsVibrant, renderingMode == .vibrant)
             .containerBackground(for: .widget) {
                 Color(nsColor: .windowBackgroundColor)
             }
@@ -130,6 +132,7 @@ private struct FeaturedBlock: View {
     let compact: Bool
     /// False in the small widget, where the whole widget is the Join link.
     let joinIsLink: Bool
+    @Environment(\.widgetIsVibrant) private var vibrant
 
     var body: some View {
         let event = featured.event
@@ -158,12 +161,14 @@ private struct FeaturedBlock: View {
                 Spacer(minLength: 0)
             }
             if let service = event.service {
+                // White on blue is all bright in vibrant mode, which hid the label in a blank bar,
+                // so there it's bright text on a faint background.
                 let button = Label(compact ? "Join" : "Join \(service)", systemImage: "video.fill")
                     .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(vibrant ? Color.primary : Color.white)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 6)
-                    .background(Color.accentColor, in: RoundedRectangle(cornerRadius: 7))
+                    .background(vibrant ? Color.primary.opacity(0.15) : Color.accentColor, in: RoundedRectangle(cornerRadius: 7))
                 if joinIsLink {
                     Link(destination: WidgetLink.join(eventID: event.id)) { button }
                 } else {
@@ -216,6 +221,20 @@ private struct AgendaRows: View {
         }
         // Full height, so rows past the bottom are cut off rather than squeezed to fit.
         .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+private struct WidgetIsVibrantKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
+extension EnvironmentValues {
+    /// True while macOS draws the widget in one tint from each part's brightness, as it does on
+    /// the desktop when another app is in front. Set from WidgetKit's rendering mode, which can't
+    /// be set, so CI's previews can draw this mode too.
+    var widgetIsVibrant: Bool {
+        get { self[WidgetIsVibrantKey.self] }
+        set { self[WidgetIsVibrantKey.self] = newValue }
     }
 }
 

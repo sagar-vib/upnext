@@ -2,6 +2,8 @@
 // Mac at hand. CI compiles this with the widget's sources (see .github/workflows/build.yml):
 //   widget-previews <output folder>
 // ImageRenderer can't draw a Link, so the Join button shows as a yellow placeholder of its size.
+// "vibrant" imitates how macOS draws a widget while another app is in front: one white tint,
+// as bright as each part of the widget, over the desktop.
 import AppKit
 import SwiftUI
 import WidgetKit
@@ -62,16 +64,56 @@ let families: [(WidgetFamily, CGSize)] = [
     (.systemLarge, CGSize(width: 364, height: 382)),
 ]
 
+/// Draws the tile in dark mode, then turns each pixel's brightness into that much white over a
+/// desktop blue, the way macOS draws a widget while another app is in front.
 @MainActor
-func sheet(_ entry: WidgetSnapshot.Entry, scheme: ColorScheme) -> some View {
+func vibrantImage(of tile: some View) -> Image {
+    let renderer = ImageRenderer(content: tile.background(Color.black).environment(\.colorScheme, .dark))
+    renderer.scale = 2
+    var rendered: CGImage?
+    NSAppearance(named: .darkAqua)!.performAsCurrentDrawingAppearance { rendered = renderer.cgImage }
+    guard let rendered,
+          let context = CGContext(
+              data: nil, width: rendered.width, height: rendered.height, bitsPerComponent: 8, bytesPerRow: 0,
+              space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+          ) else {
+        fatalError("Couldn't render a vibrant preview")
+    }
+    context.draw(rendered, in: CGRect(x: 0, y: 0, width: rendered.width, height: rendered.height))
+    let desktop: [Double] = [56, 82, 115]
+    let pixels = context.data!.bindMemory(to: UInt8.self, capacity: context.bytesPerRow * rendered.height)
+    for y in 0..<rendered.height {
+        for x in 0..<rendered.width {
+            let i = y * context.bytesPerRow + x * 4
+            let brightness = (0.2126 * Double(pixels[i]) + 0.7152 * Double(pixels[i + 1]) + 0.0722 * Double(pixels[i + 2])) / 255
+            for channel in 0..<3 {
+                pixels[i + channel] = UInt8(desktop[channel] + (255 - desktop[channel]) * brightness)
+            }
+            pixels[i + 3] = 255
+        }
+    }
+    return Image(decorative: context.makeImage()!, scale: 2)
+}
+
+@MainActor
+func sheet(_ entry: WidgetSnapshot.Entry, scheme: ColorScheme, vibrant: Bool) -> some View {
     HStack(alignment: .top, spacing: 24) {
         ForEach(families.indices, id: \.self) { index in
             let (family, size) = families[index]
-            AgendaContent(entry: AgendaEntry(date: entry.date, content: entry, message: nil, appearance: nil), family: family)
+            let tile = AgendaContent(entry: AgendaEntry(date: entry.date, content: entry, message: nil, appearance: nil), family: family)
+                .environment(\.widgetIsVibrant, vibrant)
                 .padding(16)
                 .frame(width: size.width, height: size.height)
-                .background(Color(nsColor: .windowBackgroundColor))
-                .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+            if vibrant {
+                vibrantImage(of: tile)
+                    .resizable()
+                    .frame(width: size.width, height: size.height)
+                    .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+            } else {
+                tile
+                    .background(Color(nsColor: .windowBackgroundColor))
+                    .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+            }
         }
     }
     .padding(24)
@@ -84,12 +126,12 @@ try FileManager.default.createDirectory(at: output, withIntermediateDirectories:
 
 MainActor.assumeIsolated {
     for (name, entry) in [("busy", busy), ("quiet", quiet)] {
-        for (scheme, appearance) in [(ColorScheme.light, NSAppearance.Name.aqua), (.dark, .darkAqua)] {
-            let renderer = ImageRenderer(content: sheet(entry, scheme: scheme))
+        for (style, scheme, appearance) in [("light", ColorScheme.light, NSAppearance.Name.aqua), ("dark", .dark, .darkAqua), ("vibrant", .dark, .darkAqua)] {
+            let renderer = ImageRenderer(content: sheet(entry, scheme: scheme, vibrant: style == "vibrant"))
             renderer.scale = 2
             var image: CGImage?
             NSAppearance(named: appearance)!.performAsCurrentDrawingAppearance { image = renderer.cgImage }
-            let file = output.appendingPathComponent("\(name)-\(scheme == .dark ? "dark" : "light").png")
+            let file = output.appendingPathComponent("\(name)-\(style).png")
             guard let image, let png = NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]) else {
                 fatalError("Couldn't render \(file.lastPathComponent)")
             }
