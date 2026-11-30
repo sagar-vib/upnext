@@ -30,8 +30,6 @@ func run(_ events: [WidgetSnapshot.Event], joins: [String] = []) -> WidgetSnapsh
 /// More than the large widget can hold, like a full day.
 let busy = WidgetSnapshot.Entry(
     date: Date(),
-    weekday: "Monday",
-    monthDay: "November 30",
     featured: WidgetSnapshot.Featured(event: event("Team sync for the weekly program review", "10:30 PM - 11:00 PM (30 min)"), label: "In 7 hr 10 min"),
     rows: [
         .aside(event("Refresh slow moving programs", "All day", color: 0x8E8E93, link: false)),
@@ -50,8 +48,6 @@ let busy = WidgetSnapshot.Entry(
 /// A meeting on now and a few more.
 let quiet = WidgetSnapshot.Entry(
     date: Date(),
-    weekday: "Monday",
-    monthDay: "November 30",
     featured: WidgetSnapshot.Featured(event: event("Standup", "10:00 AM - 10:30 AM (30 min)", ongoing: true), label: "Now · 18 min left"),
     rows: [
         .gap(text: "10 min", urgency: .tight),

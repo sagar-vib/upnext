@@ -81,8 +81,6 @@ extension AgendaEntry {
         }
         let content = WidgetSnapshot.Entry(
             date: Date(),
-            weekday: "Wednesday",
-            monthDay: "November 25",
             featured: WidgetSnapshot.Featured(event: event("Standup", "10:00 AM - 10:30 AM (30 min)", ongoing: true), label: "Now · 18 min left"),
             rows: [
                 .gap(text: "10 min", urgency: .tight),

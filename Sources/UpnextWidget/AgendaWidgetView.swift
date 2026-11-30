@@ -3,8 +3,8 @@ import SwiftUI
 import UpnextShared
 import WidgetKit
 
-/// Small: the top meeting. Medium: the top meeting and the next few. Large: the dropdown's
-/// day, timeline and all. Clicking anywhere but a Join button opens the dropdown.
+/// Small: the top meeting. Medium: the top meeting and the next few. Large: the top meeting
+/// and the dropdown's list under it. Clicking anywhere but a Join button opens the dropdown.
 struct AgendaWidgetView: View {
     let entry: AgendaEntry
     @Environment(\.widgetFamily) private var family
@@ -63,7 +63,7 @@ private struct SmallAgenda: View {
             FeaturedBlock(featured: featured, compact: true)
                 .frame(maxHeight: .infinity, alignment: .top)
         } else {
-            NothingLeft(content: content)
+            NothingLeft()
         }
     }
 }
@@ -77,7 +77,7 @@ private struct MediumAgenda: View {
                 FeaturedBlock(featured: featured, compact: true)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             } else {
-                NothingLeft(content: content)
+                NothingLeft()
             }
             VStack(alignment: .leading, spacing: 1) {
                 ForEach(Array(content.laterEvents.prefix(3).enumerated()), id: \.offset) { _, event in
@@ -96,13 +96,6 @@ private struct LargeAgenda: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            VStack(alignment: .leading, spacing: 1) {
-                Text(content.weekday)
-                    .font(.system(size: 13, weight: .semibold))
-                Text(content.monthDay)
-                    .font(.system(size: 11))
-                    .foregroundStyle(.secondary)
-            }
             if let featured = content.featured {
                 FeaturedBlock(featured: featured, compact: false)
                     .padding(10)
@@ -238,17 +231,11 @@ private struct EventLine: View {
 }
 
 private struct NothingLeft: View {
-    let content: WidgetSnapshot.Entry
-
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(content.weekday)
-                .font(.system(size: 13, weight: .semibold))
-            Text("No more meetings")
-                .font(.system(size: 12))
-                .foregroundStyle(.secondary)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        Text("No more meetings")
+            .font(.system(size: 12))
+            .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 }
 

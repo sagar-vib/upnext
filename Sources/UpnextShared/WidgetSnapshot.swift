@@ -19,17 +19,11 @@ public struct WidgetSnapshot: Codable, Equatable {
     /// The widget's contents from `date` until the next entry.
     public struct Entry: Codable, Equatable {
         public var date: Date
-        /// "Wednesday".
-        public var weekday: String
-        /// "November 25".
-        public var monthDay: String
         public var featured: Featured?
         public var rows: [Row]
 
-        public init(date: Date, weekday: String, monthDay: String, featured: Featured?, rows: [Row]) {
+        public init(date: Date, featured: Featured?, rows: [Row]) {
             self.date = date
-            self.weekday = weekday
-            self.monthDay = monthDay
             self.featured = featured
             self.rows = rows
         }
