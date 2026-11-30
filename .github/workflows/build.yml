@@ -128,6 +128,23 @@ jobs:
             exit 1
           fi
 
+      - name: Render widget previews
+        run: |
+          # The widget's own sources plus a script that draws each size, light and dark.
+          dir="$(mktemp -d)"
+          for f in Sources/UpnextShared/*.swift Sources/UpnextWidget/*.swift; do
+            grep -vxE 'import UpnextShared|@main' "$f" > "$dir/$(basename "$f")"
+          done
+          cp scripts/widget-previews.swift "$dir/main.swift"
+          swiftc -O "$dir"/*.swift -o "$dir/widget-previews"
+          "$dir/widget-previews" build/widget-previews
+
+      - name: Upload widget previews
+        uses: actions/upload-artifact@v4
+        with:
+          name: widget-previews-${{ matrix.runner }}-${{ matrix.toolchain }}
+          path: build/widget-previews
+
       - name: Check the widget snapshot
         run: |
           file="$HOME/Library/Application Support/Upnext/Widget.json"
