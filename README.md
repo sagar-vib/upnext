@@ -57,7 +57,7 @@ The desktop widget needs an Apple Development certificate: macOS 26 and later dr
 
 ## Continuous build
 
-Every push builds the app on GitHub Actions on macOS 15 with Xcode 16, with the newest Xcode on macOS 26, and on macOS 26 with only the newest Command Line Tools Apple offers for it. It checks the widget's signature and sandbox, has macOS register the widget, launches the app for 10 seconds to catch crashes on startup, and checks that it wrote the widget's snapshot. A separate check fails the build if any SwiftUI macro such as `@State` appears in the sources, because on the macOS 27 SDK those need a plugin that only Xcode ships. See `.github/workflows/build.yml`.
+Every push builds the app on GitHub Actions on macOS 15 with Xcode 16, with the newest Xcode on macOS 26, and on macOS 26 with only the newest Command Line Tools Apple offers for it. It checks the widget's signature and sandbox, has macOS register the widget, launches the app for 10 seconds to catch crashes on startup, and checks that it wrote the widget's snapshot. It also draws the widget at each size, light and dark, with `scripts/widget-previews.swift`; the images are under the run's artifacts. A separate check fails the build if any SwiftUI macro such as `@State` appears in the sources, because on the macOS 27 SDK those need a plugin that only Xcode ships. See `.github/workflows/build.yml`.
 
 ## Editing in Xcode
 
@@ -73,6 +73,7 @@ Resources/UpnextWidget-*         the widget extension's Info.plist and sandbox e
 Sources/UpnextShared/            used by the app and the widget
   WidgetSnapshot.swift           what the widget shows at each moment, and where the file lives
   Timeline.swift                 timeline bars, gap rows and join labels
+scripts/widget-previews.swift    draws the widget's sizes for CI's preview images
 Sources/UpnextWidget/            the desktop widget (PlugIns/UpnextWidget.appex)
   UpnextWidget.swift             widget, timeline provider, gallery sample
   AgendaWidgetView.swift         small, medium and large layouts
