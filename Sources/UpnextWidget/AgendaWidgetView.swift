@@ -35,8 +35,8 @@ struct AgendaContent: View {
         content
             // Both bounds pin the content to the widget's size. With only a maximum, content
             // taller than the widget made the frame grow too, and the widget showed its middle.
+            // Anything longer runs on past the bottom margin and is cut off at the widget's edge.
             .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .topLeading)
-            .clipped()
     }
 
     @ViewBuilder private var content: some View {
@@ -79,12 +79,13 @@ private struct MediumAgenda: View {
             } else {
                 NothingLeft(content: content)
             }
-            FittingStack {
+            VStack(alignment: .leading, spacing: 1) {
                 ForEach(Array(content.laterEvents.prefix(3).enumerated()), id: \.offset) { _, event in
                     EventLine(event: event)
                         .timelineBar(Color(hex: event.color))
                 }
             }
+            .fixedSize(horizontal: false, vertical: true)
             .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .topLeading)
         }
     }
@@ -113,7 +114,7 @@ private struct LargeAgenda: View {
                     .font(.system(size: 12))
                     .foregroundStyle(.secondary)
             }
-            // Takes whatever height is left; rows that don't fit whole are left out.
+            // Starts right under the top card; whatever doesn't fit is cut off at the bottom.
             AgendaRows(rows: content.rows)
                 .frame(minHeight: 0, maxHeight: .infinity, alignment: .top)
         }
@@ -171,7 +172,7 @@ private struct AgendaRows: View {
     let rows: [WidgetSnapshot.Row]
 
     var body: some View {
-        FittingStack {
+        VStack(alignment: .leading, spacing: 1) {
             ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
                 switch row {
                 case .day(let title, let subtitle):
@@ -185,7 +186,6 @@ private struct AgendaRows: View {
                     .padding(.leading, 8)
                     .padding(.top, index == 0 ? 2 : 8)
                     .padding(.bottom, 3)
-                    .layoutValue(key: LeadsIntoNext.self, value: true)
                 case .run(let color, let continuesAbove, let entries):
                     VStack(alignment: .leading, spacing: 2) {
                         ForEach(Array(entries.enumerated()), id: \.offset) { _, entry in
@@ -200,7 +200,6 @@ private struct AgendaRows: View {
                     .timelineBar(Color(hex: color), continuesAbove: continuesAbove)
                 case .gap(let text, let urgency):
                     GapRow(text: text, urgency: urgency)
-                        .layoutValue(key: LeadsIntoNext.self, value: true)
                 case .aside(let event):
                     EventLine(event: event, muted: true)
                         .timelineBar(Color(hex: event.color).opacity(0.35))
@@ -208,62 +207,9 @@ private struct AgendaRows: View {
                 }
             }
         }
+        // Full height, so rows past the bottom are cut off rather than squeezed to fit.
+        .fixedSize(horizontal: false, vertical: true)
     }
-}
-
-/// Stacks rows from the top and keeps only those that fit whole, so the list never ends on a
-/// half-cut meeting, or on a gap or day header whose meeting didn't fit.
-struct FittingStack: Layout {
-    var spacing: CGFloat = 1
-
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let width = proposal.width ?? subviews.map { $0.sizeThatFits(.unspecified).width }.max() ?? 0
-        let heights = rowHeights(width: width, subviews: subviews)
-        let shown = visibleCount(heights: heights, limit: proposal.height ?? .infinity, subviews: subviews)
-        return CGSize(width: width, height: stackHeight(heights.prefix(shown)))
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        let heights = rowHeights(width: bounds.width, subviews: subviews)
-        let shown = visibleCount(heights: heights, limit: bounds.height, subviews: subviews)
-        var y = bounds.minY
-        for (index, subview) in subviews.enumerated() {
-            if index < shown {
-                subview.place(at: CGPoint(x: bounds.minX, y: y), proposal: ProposedViewSize(width: bounds.width, height: heights[index]))
-                y += heights[index] + spacing
-            } else {
-                // Out of sight: the widget clips everything outside its bounds.
-                subview.place(at: CGPoint(x: bounds.minX, y: bounds.maxY + 10_000), proposal: .zero)
-            }
-        }
-    }
-
-    private func rowHeights(width: CGFloat, subviews: Subviews) -> [CGFloat] {
-        subviews.map { $0.sizeThatFits(ProposedViewSize(width: width, height: nil)).height }
-    }
-
-    private func stackHeight(_ heights: ArraySlice<CGFloat>) -> CGFloat {
-        heights.reduce(0, +) + spacing * CGFloat(max(heights.count - 1, 0))
-    }
-
-    /// How many rows fit whole, less trailing ones that only lead into rows left out.
-    private func visibleCount(heights: [CGFloat], limit: CGFloat, subviews: Subviews) -> Int {
-        var count = 0
-        while count < heights.count, stackHeight(heights.prefix(count + 1)) <= limit + 0.5 {
-            count += 1
-        }
-        if count < subviews.count {
-            while count > 0, subviews[count - 1][LeadsIntoNext.self] {
-                count -= 1
-            }
-        }
-        return count
-    }
-}
-
-/// Rows that only make sense with the one after them: day headers and gaps.
-struct LeadsIntoNext: LayoutValueKey {
-    static let defaultValue = false
 }
 
 /// One meeting in the list: title over its time, highlighted while it's on.
