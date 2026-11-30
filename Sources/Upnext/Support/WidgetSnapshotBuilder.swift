@@ -107,10 +107,10 @@ enum WidgetSnapshotBuilder {
 
     private static func event(_ event: CalendarEvent, at date: Date) -> WidgetSnapshot.Event {
         WidgetSnapshot.Event(
+            id: event.id,
             title: event.title,
             time: Fmt.range(event),
             color: event.colorHex,
-            joinURL: event.meeting?.launchURL(accountEmail: event.accountEmail),
             service: event.meeting?.service.name,
             isDeclined: event.myStatus == .declined,
             isOngoing: event.isBusy && event.isOngoing(at: date)
