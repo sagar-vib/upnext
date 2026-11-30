@@ -1,8 +1,11 @@
 name: Build
 
+# Every push, to any branch, is built. Pull requests show their branch's push checks, so a
+# pull_request trigger only built the same code a second time while macOS runners are scarce.
+# Before merging, the branch is brought up to date with main if main has moved, so what was
+# built is exactly what gets merged.
 on:
   push:
-  pull_request:
   workflow_dispatch:
 
 jobs:
