@@ -8,10 +8,10 @@ import WidgetKit
 
 func event(_ title: String, _ time: String, color: UInt32 = 0x5AC8FA, link: Bool = true, declined: Bool = false, ongoing: Bool = false) -> WidgetSnapshot.Event {
     WidgetSnapshot.Event(
+        id: title,
         title: title,
         time: time,
         color: color,
-        joinURL: link ? URL(string: "https://zoom.us/j/1") : nil,
         service: link ? "Zoom" : nil,
         isDeclined: declined,
         isOngoing: ongoing

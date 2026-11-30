@@ -1,5 +1,6 @@
 import AppKit
 import Combine
+import UpnextShared
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
@@ -65,10 +66,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    /// The desktop widget opens upnext://open when clicked, to show the dropdown.
+    /// Links from the desktop widget, which can only open its own app: Join, and a click
+    /// anywhere else, which shows the dropdown.
     func application(_ application: NSApplication, open urls: [URL]) {
-        guard urls.contains(where: { $0.scheme == "upnext" }), let panel, !panel.isVisible else { return }
-        panel.show(makeKey: true)
+        for url in urls where url.scheme == "upnext" {
+            if let id = WidgetLink.joinEventID(url) {
+                joinFromWidget(eventID: id)
+            } else if let panel, !panel.isVisible {
+                panel.show(makeKey: true)
+            }
+        }
+    }
+
+    /// Only joins a meeting on your calendars, so other apps can't use the link to make
+    /// Upnext open any URL.
+    private func joinFromWidget(eventID: String) {
+        guard let event = store.events.first(where: { $0.id == eventID }), event.meeting != nil else {
+            NSSound.beep()
+            return
+        }
+        EventActions.join(event)
     }
 
     @objc func openSettings() {

@@ -42,22 +42,23 @@ public struct WidgetSnapshot: Codable, Equatable {
     }
 
     public struct Event: Codable, Equatable {
+        /// The calendar event's ID, for the Join link.
+        public var id: String
         public var title: String
         /// "10:00 AM - 10:30 AM (30 min)" or "All day".
         public var time: String
         /// The calendar's sRGB color as 0xRRGGBB.
         public var color: UInt32
-        public var joinURL: URL?
-        /// "Google Meet", for "Join Google Meet".
+        /// "Google Meet", for "Join Google Meet". Set only when the event has a meeting link.
         public var service: String?
         public var isDeclined: Bool
         public var isOngoing: Bool
 
-        public init(title: String, time: String, color: UInt32, joinURL: URL?, service: String?, isDeclined: Bool, isOngoing: Bool) {
+        public init(id: String, title: String, time: String, color: UInt32, service: String?, isDeclined: Bool, isOngoing: Bool) {
+            self.id = id
             self.title = title
             self.time = time
             self.color = color
-            self.joinURL = joinURL
             self.service = service
             self.isDeclined = isDeclined
             self.isOngoing = isOngoing
@@ -96,6 +97,27 @@ public enum GapUrgency: String, Codable {
     public init(_ length: TimeInterval) {
         let minutes = (length / 60).rounded(.up)
         self = minutes < 15 ? .tight : minutes < 30 ? .short : .roomy
+    }
+}
+
+/// The links the widget opens. A widget can only open its own app, so clicking it opens
+/// upnext://open, and Join opens upnext://join?event=<id> for Upnext to join the meeting.
+public enum WidgetLink {
+    public static let open = URL(string: "upnext://open")!
+
+    public static func join(eventID: String) -> URL {
+        var components = URLComponents()
+        components.scheme = "upnext"
+        components.host = "join"
+        components.queryItems = [URLQueryItem(name: "event", value: eventID)]
+        return components.url!
+    }
+
+    /// The event ID in a Join link, or nil for any other URL.
+    public static func joinEventID(_ url: URL) -> String? {
+        guard url.scheme == "upnext", url.host == "join" else { return nil }
+        return URLComponents(url: url, resolvingAgainstBaseURL: false)?
+            .queryItems?.first { $0.name == "event" }?.value
     }
 }
 

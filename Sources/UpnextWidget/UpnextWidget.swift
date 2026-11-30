@@ -70,10 +70,10 @@ extension AgendaEntry {
     static let sample: AgendaEntry = {
         func event(_ title: String, _ time: String, color: UInt32 = 0x007AFF, link: Bool = true, ongoing: Bool = false) -> WidgetSnapshot.Event {
             WidgetSnapshot.Event(
+                id: title,
                 title: title,
                 time: time,
                 color: color,
-                joinURL: link ? URL(string: "https://meet.google.com") : nil,
                 service: link ? "Google Meet" : nil,
                 isDeclined: false,
                 isOngoing: ongoing

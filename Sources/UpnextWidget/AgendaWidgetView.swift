@@ -9,12 +9,21 @@ struct AgendaWidgetView: View {
     let entry: AgendaEntry
     @Environment(\.widgetFamily) private var family
 
+    /// A small widget has only one click target, so it joins when the top meeting has a link,
+    /// and otherwise opens the dropdown. Larger widgets open the dropdown, with Join on its own.
+    private var clickURL: URL {
+        if family == .systemSmall, let event = entry.content?.featured?.event, event.service != nil {
+            return WidgetLink.join(eventID: event.id)
+        }
+        return WidgetLink.open
+    }
+
     var body: some View {
         AgendaContent(entry: entry, family: family)
             .containerBackground(for: .widget) {
                 Color(nsColor: .windowBackgroundColor)
             }
-            .widgetURL(URL(string: "upnext://open"))
+            .widgetURL(clickURL)
             // Light or Dark from Upnext's settings; System leaves it to macOS.
             .transformEnvironment(\.colorScheme) { scheme in
                 switch entry.appearance {
@@ -60,7 +69,7 @@ private struct SmallAgenda: View {
 
     var body: some View {
         if let featured = content.featured {
-            FeaturedBlock(featured: featured, compact: true)
+            FeaturedBlock(featured: featured, compact: true, joinIsLink: false)
                 .frame(maxHeight: .infinity, alignment: .top)
         } else {
             NothingLeft()
@@ -74,7 +83,7 @@ private struct MediumAgenda: View {
     var body: some View {
         HStack(alignment: .top, spacing: 14) {
             if let featured = content.featured {
-                FeaturedBlock(featured: featured, compact: true)
+                FeaturedBlock(featured: featured, compact: true, joinIsLink: true)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             } else {
                 NothingLeft()
@@ -97,7 +106,7 @@ private struct LargeAgenda: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             if let featured = content.featured {
-                FeaturedBlock(featured: featured, compact: false)
+                FeaturedBlock(featured: featured, compact: false, joinIsLink: true)
                     .padding(10)
                     .background(Color(hex: featured.event.color).opacity(0.10), in: RoundedRectangle(cornerRadius: 10))
                     .fixedSize(horizontal: false, vertical: true)
@@ -119,6 +128,8 @@ private struct FeaturedBlock: View {
     let featured: WidgetSnapshot.Featured
     /// Small and medium widgets: a shorter Join label.
     let compact: Bool
+    /// False in the small widget, where the whole widget is the Join link.
+    let joinIsLink: Bool
 
     var body: some View {
         let event = featured.event
@@ -146,14 +157,17 @@ private struct FeaturedBlock: View {
                 // Keeps Join at the bottom of the small and medium widgets.
                 Spacer(minLength: 0)
             }
-            if let url = event.joinURL {
-                Link(destination: url) {
-                    Label(compact ? "Join" : "Join \(event.service ?? "meeting")", systemImage: "video.fill")
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(.white)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 6)
-                        .background(Color.accentColor, in: RoundedRectangle(cornerRadius: 7))
+            if let service = event.service {
+                let button = Label(compact ? "Join" : "Join \(service)", systemImage: "video.fill")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 6)
+                    .background(Color.accentColor, in: RoundedRectangle(cornerRadius: 7))
+                if joinIsLink {
+                    Link(destination: WidgetLink.join(eventID: event.id)) { button }
+                } else {
+                    button
                 }
             }
         }

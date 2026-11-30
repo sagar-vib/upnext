@@ -148,6 +148,21 @@ jobs:
           name: widget-previews-${{ matrix.runner }}-${{ matrix.toolchain }}
           path: build/widget-previews
 
+      - name: Open the widget's links
+        run: |
+          # The widget can only open Upnext; check its links reach Upnext and it survives them.
+          # The runner has no calendar access, so the Join finds no meeting and just beeps.
+          open build/Upnext.app
+          sleep 5
+          open "upnext://join?event=missing"
+          open "upnext://open"
+          sleep 3
+          if ! pgrep -x Upnext >/dev/null; then
+            echo "::error::Upnext quit while handling the widget's links"
+            exit 1
+          fi
+          pkill -x Upnext
+
       - name: Check the widget snapshot
         run: |
           file="$HOME/Library/Application Support/Upnext/Widget.json"
