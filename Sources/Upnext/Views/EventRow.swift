@@ -1,4 +1,5 @@
 import SwiftUI
+import UpnextShared
 
 @MainActor
 struct EventRow: View {
@@ -65,7 +66,7 @@ struct EventRow: View {
         } else if isNow {
             Text("Now")
                 .font(.system(size: 10, weight: .semibold))
-                .foregroundStyle(event.color)
+                .foregroundStyle(Color.readable(hex: event.colorHex))
         } else if let link = event.meeting {
             Image(systemName: "video")
                 .font(.system(size: 11))

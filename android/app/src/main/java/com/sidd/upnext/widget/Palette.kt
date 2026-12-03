@@ -2,6 +2,7 @@ package com.sidd.upnext.widget
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.toArgb
 import androidx.glance.unit.ColorProvider
 import com.sidd.upnext.agenda.Urgency
 import com.sidd.upnext.data.Appearance
@@ -29,6 +30,9 @@ internal class Palette(private val appearance: Appearance) {
         Urgency.Roomy -> roomy
     }
 
+    /** A calendar color, as ARGB, for text: darkened in light mode and lightened in dark mode as far as it takes to read. */
+    fun eventText(color: Int): ColorProvider = adaptive(readable(color, lightBackground), readable(color, darkBackground))
+
     /** A calendar color, as ARGB, optionally faded. */
     fun event(color: Int, alpha: Float = 1f): ColorProvider = ColorProvider(Color(color).copy(alpha = alpha))
 
@@ -37,6 +41,9 @@ internal class Palette(private val appearance: Appearance) {
         val tint = Color(color).copy(alpha = alpha)
         return adaptive(tint.compositeOver(lightBackground), tint.compositeOver(darkBackground))
     }
+
+    private fun readable(color: Int, background: Color): Color =
+        Color(TextContrast.readable(color, background.toArgb()) or 0xFF000000.toInt())
 
     private fun adaptive(light: Color, dark: Color): ColorProvider = when(appearance) {
         Appearance.Light -> ColorProvider(light)

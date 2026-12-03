@@ -139,7 +139,7 @@ private struct FeaturedBlock: View {
         VStack(alignment: .leading, spacing: 6) {
             Text(featured.label)
                 .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(Color(hex: event.color))
+                .foregroundStyle(Color.readable(hex: event.color))
                 .lineLimit(1)
             HStack(alignment: .top, spacing: 8) {
                 TimelineBarShape(roundedTop: true, roundedBottom: true)
