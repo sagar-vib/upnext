@@ -93,6 +93,7 @@ private object SampleCalendar {
         val now = Instant.now().truncatedTo(ChronoUnit.MINUTES)
         fun at(minutes: Long) = now.plus(Duration.ofMinutes(minutes))
 
+        event(resolver, personal, "Hiring sync", at(-30), at(15))
         event(resolver, work, "Design review", at(-20), at(25), location = "https://us02web.zoom.us/j/81234567890?pwd=abc")
         event(resolver, personal, "1:1 with Priya", at(25), at(55), description = "Join with Google Meet: https://meet.google.com/abc-defg-hij")
         event(resolver, work, "Sprint planning", at(70), at(130))

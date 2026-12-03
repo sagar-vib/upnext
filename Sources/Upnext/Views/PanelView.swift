@@ -129,7 +129,7 @@ private struct Agenda: View {
             }
         }
         if !sections.isEmpty {
-            EventList(sections: sections, now: now, scrollResetToken: scrollResetToken)
+            EventList(sections: sections, now: now, scrollResetToken: scrollResetToken, markDone: markDone)
         } else if featured == nil {
             EmptyAgenda()
         }
@@ -249,6 +249,7 @@ private struct EventList: View {
     let now: Date
     /// Changes whenever the list should jump back to its first day.
     let scrollResetToken: Int
+    let markDone: (CalendarEvent) -> Void
     // Plain `State` storage, see IconButton.
     private let contentHeight = State(initialValue: CGFloat(0))
     private let expandedID = State<String?>(initialValue: nil)
@@ -311,7 +312,8 @@ private struct EventList: View {
             event: event,
             now: now,
             isExpanded: expandedID.wrappedValue == rowID,
-            onToggle: { expandedID.wrappedValue = expandedID.wrappedValue == rowID ? nil : rowID }
+            onToggle: { expandedID.wrappedValue = expandedID.wrappedValue == rowID ? nil : rowID },
+            markDone: { markDone(event) }
         )
     }
 }

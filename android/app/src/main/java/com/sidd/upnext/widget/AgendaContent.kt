@@ -39,6 +39,7 @@ import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import com.sidd.upnext.R
 import com.sidd.upnext.SettingsActivity
+import com.sidd.upnext.agenda.Event
 import com.sidd.upnext.agenda.Featured
 import com.sidd.upnext.agenda.Item
 import com.sidd.upnext.agenda.Line
@@ -143,14 +144,7 @@ private fun FeaturedBlock(featured: Featured, compact: Boolean, palette: Palette
                 style = TextStyle(color = palette.event(event.color), fontSize = 11.sp, fontWeight = FontWeight.Medium),
                 maxLines = 1,
             )
-            if(line.isOngoing) {
-                Image(
-                    ImageProvider(R.drawable.ic_done),
-                    "Mark as done",
-                    GlanceModifier.size(20.dp).clickable(markDone(event)),
-                    colorFilter = ColorFilter.tint(palette.secondary),
-                )
-            }
+            if(line.isOngoing) DoneButton(event, palette)
         }
         Spacer(GlanceModifier.height(6.dp))
         Barred(palette.event(event.color), surface, gap = 8.dp, GlanceModifier.fillMaxWidth().clickable(openEvent(event))) {
@@ -248,24 +242,44 @@ private fun Barred(color: ColorProvider, surface: ColorProvider, gap: Dp, modifi
     }
 }
 
-/** One meeting: title over its time, highlighted while it's on. Muted below the timeline. */
+/**
+ * One meeting: title over its time, highlighted while it's on. Muted below the timeline. The
+ * meeting on now can be in the list once the next one takes the top card, so it has a checkmark.
+ */
 @Composable
 private fun EventLine(line: Line, palette: Palette, muted: Boolean = false) {
     val event = line.event
     val base = GlanceModifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 3.dp).clickable(openEvent(event))
-    Column(if(line.isOngoing) base.background(palette.event(event.color, 0.14f)).cornerRadius(6.dp) else base) {
-        Text(
-            event.title,
-            style = TextStyle(
-                color = if(muted) palette.secondary else palette.primary,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Medium,
-                textDecoration = if(event.isDeclined) TextDecoration.LineThrough else null,
-            ),
-            maxLines = 1,
-        )
-        Text(line.time, style = TextStyle(color = palette.secondary, fontSize = 10.5.sp), maxLines = 1)
+    Row(
+        if(line.isOngoing) base.background(palette.event(event.color, 0.14f)).cornerRadius(6.dp) else base,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(GlanceModifier.defaultWeight()) {
+            Text(
+                event.title,
+                style = TextStyle(
+                    color = if(muted) palette.secondary else palette.primary,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium,
+                    textDecoration = if(event.isDeclined) TextDecoration.LineThrough else null,
+                ),
+                maxLines = 1,
+            )
+            Text(line.time, style = TextStyle(color = palette.secondary, fontSize = 10.5.sp), maxLines = 1)
+        }
+        if(line.isOngoing) DoneButton(event, palette)
     }
+}
+
+/** Ends the meeting early, so the widget moves on. */
+@Composable
+private fun DoneButton(event: Event, palette: Palette) {
+    Image(
+        ImageProvider(R.drawable.ic_done),
+        "Mark as done",
+        GlanceModifier.size(20.dp).clickable(markDone(event)),
+        colorFilter = ColorFilter.tint(palette.secondary),
+    )
 }
 
 @Composable

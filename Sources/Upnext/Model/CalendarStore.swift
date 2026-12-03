@@ -13,44 +13,54 @@ struct DaySection: Identifiable {
     let title: String?
     let subtitle: String
     let events: [CalendarEvent]
-    /// End of the top card's meeting when it's on this day, so the first gap counts from it.
-    let startsAfter: Date?
+    /// The top card's meeting when it's on this day, so the timeline starts from it.
+    let topMeeting: CalendarEvent?
 
     /// The day as a timeline: meetings with no free time between them share one bar, with a
-    /// "Back to back" or "Overlaps" label where each joins the one before. Free time gets a gap
-    /// row. Declined meetings go below the timeline, then all-day events. A first meeting that
-    /// starts as the top card's meeting ends (or during it) begins with a label too, continuing
-    /// that bar.
+    /// "Back to back" or "Overlaps" label where each joins the ones before. Free time gets a gap
+    /// row. A meeting that touches or overlaps the top card's meeting begins with a label too,
+    /// continuing that bar, even one that started first (the meeting on now, once the next one
+    /// takes the card). Below the timeline: meetings on now that end before the top card's
+    /// starts, declined meetings, then all-day events.
     var items: [AgendaItem] {
         var items: [AgendaItem] = []
         var run = MeetingRun()
-        var busyUntil = startsAfter
-        for event in events where event.isBusy {
-            if let end = busyUntil, event.start <= end {
-                run.entries.append(.join(id: "join|\(event.id)", overlap: min(end, event.end).timeIntervalSince(event.start)))
+        // The time the current run covers, which starts as the top card's meeting.
+        var covered = topMeeting.map { (start: $0.start, end: $0.end) }
+        for event in events where event.isBusy && !endsBeforeTopMeeting(event) {
+            if let span = covered, event.start <= span.end, event.end >= span.start {
+                let overlap = min(span.end, event.end).timeIntervalSince(max(span.start, event.start))
+                run.entries.append(.join(id: "join|\(event.id)", overlap: overlap))
+                covered = (start: min(span.start, event.start), end: max(span.end, event.end))
             } else {
                 if !run.entries.isEmpty {
                     items.append(.run(run))
                     run = MeetingRun()
                 }
-                if let end = busyUntil {
-                    items.append(.gap(id: "gap|\(event.id)", length: event.start.timeIntervalSince(end)))
+                if let span = covered {
+                    items.append(.gap(id: "gap|\(event.id)", length: event.start.timeIntervalSince(span.end)))
                 }
+                covered = (start: event.start, end: event.end)
             }
             run.entries.append(.event(event))
-            busyUntil = max(busyUntil ?? event.end, event.end)
         }
         if !run.entries.isEmpty {
             items.append(.run(run))
         }
+        let finishing = events.filter { $0.isBusy && endsBeforeTopMeeting($0) }
         let declined = events.filter { !$0.isAllDay && !$0.isBusy }
-        return items + (declined + events.filter(\.isAllDay)).map(AgendaItem.aside)
+        return items + (finishing + declined + events.filter(\.isAllDay)).map(AgendaItem.aside)
     }
 
-    /// True when the first meeting starts as the top card's meeting ends, or during it.
+    /// True when the list starts by continuing the top card's bar.
     var joinsTopMeeting: Bool {
-        guard let startsAfter, let first = events.first(where: \.isBusy) else { return false }
-        return first.start <= startsAfter
+        if case .run(let run)? = items.first { return run.continuesAbove }
+        return false
+    }
+
+    /// On now but over before the top card's meeting starts, so it isn't part of what follows.
+    private func endsBeforeTopMeeting(_ event: CalendarEvent) -> Bool {
+        topMeeting.map { event.end < $0.start } ?? false
     }
 }
 
@@ -208,6 +218,12 @@ final class CalendarStore: ObservableObject {
         Self.focus(events.filter { isActive($0, at: now) }, at: now)
     }
 
+    /// The meeting on now, the latest to start if several are. It stays current in the 10
+    /// minutes before the next meeting, while that one has the top card.
+    func current(at now: Date) -> CalendarEvent? {
+        Self.latestStarted(events.filter { isActive($0, at: now) }, at: now)
+    }
+
     /// The meeting the join shortcut opens: the featured event when it has a link,
     /// otherwise the nearest event with a link that starts within 30 minutes.
     func joinable(at now: Date) -> CalendarEvent? {
@@ -263,7 +279,7 @@ final class CalendarStore: ObservableObject {
                 title: isFirst ? (offset == 0 ? nil : "Upcoming") : Fmt.dayTitle(offset: offset, date: dayStart),
                 subtitle: isFirst && offset == 1 ? "Tomorrow · \(Fmt.shortDate(dayStart))" : Fmt.shortDate(dayStart),
                 events: onDay,
-                startsAfter: featuredOnDay ? featured?.end : nil
+                topMeeting: featuredOnDay ? featured : nil
             ))
         }
         return sections
@@ -293,7 +309,7 @@ final class CalendarStore: ObservableObject {
     }
 
     nonisolated private static func focus(_ candidates: [CalendarEvent], at now: Date) -> CalendarEvent? {
-        let ongoing = candidates.filter { $0.start <= now }.max { $0.start < $1.start }
+        let ongoing = latestStarted(candidates, at: now)
         let next = candidates.first { $0.start > now }
         guard let ongoing else { return next }
         guard let next, next.start.timeIntervalSince(now) <= 10 * 60 else { return ongoing }
@@ -301,6 +317,10 @@ final class CalendarStore: ObservableObject {
     }
 
     /// Start time, all-day first, then title. Copies with a meeting link sort first so de-duplication keeps them.
+    nonisolated private static func latestStarted(_ candidates: [CalendarEvent], at now: Date) -> CalendarEvent? {
+        candidates.filter { $0.start <= now }.max { $0.start < $1.start }
+    }
+
     nonisolated private static func chronological(_ a: CalendarEvent, _ b: CalendarEvent) -> Bool {
         if a.start != b.start { return a.start < b.start }
         if a.isAllDay != b.isAllDay { return a.isAllDay }

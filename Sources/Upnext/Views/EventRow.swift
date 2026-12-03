@@ -6,6 +6,7 @@ struct EventRow: View {
     let now: Date
     let isExpanded: Bool
     let onToggle: () -> Void
+    let markDone: () -> Void
     private let hovering = State(initialValue: false) // see IconButton
 
     var body: some View {
@@ -70,6 +71,11 @@ struct EventRow: View {
                 .font(.system(size: 11))
                 .foregroundStyle(.secondary)
                 .help(link.service.name)
+        }
+        if isNow {
+            // The meeting on now can be in the list, once the next one takes the top card.
+            IconButton(systemImage: "checkmark.circle", help: "Mark as done", height: 18, action: markDone)
+                .padding(.vertical, -2)
         }
     }
 }
