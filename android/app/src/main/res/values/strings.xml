@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Upnext</string>
+    <string name="widget_description">Your current or next meeting, and the rest of the day.</string>
+</resources>

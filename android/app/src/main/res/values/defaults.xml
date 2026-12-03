@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Setting defaults, shared by the settings screen and the code that reads the settings. -->
+<resources>
+    <string name="default_day_range" translatable="false">2</string>
+    <string name="default_day_start" translatable="false">4</string>
+    <string name="default_hidden_titles" translatable="false">Out of office</string>
+    <string name="default_appearance" translatable="false">system</string>
+    <bool name="default_include_declined">true</bool>
+    <bool name="default_include_all_day">true</bool>
+</resources>

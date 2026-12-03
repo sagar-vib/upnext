@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <Preference
+        app:iconSpaceReserved="false"
+        app:isPreferenceVisible="false"
+        app:key="access"
+        app:summary="Upnext reads the calendars synced to this phone. Nothing leaves your phone."
+        app:title="Allow calendar access" />
+
+    <Preference
+        app:iconSpaceReserved="false"
+        app:key="addWidget"
+        app:summary="Or long-press the home screen, tap Widgets, then find Upnext"
+        app:title="Add the widget to your home screen" />
+
+    <PreferenceCategory
+        app:iconSpaceReserved="false"
+        app:title="Events">
+
+        <ListPreference
+            app:defaultValue="@string/default_day_range"
+            app:entries="@array/day_range_titles"
+            app:entryValues="@array/day_range_values"
+            app:iconSpaceReserved="false"
+            app:key="dayRange"
+            app:title="Show"
+            app:useSimpleSummaryProvider="true" />
+
+        <ListPreference
+            app:defaultValue="@string/default_day_start"
+            app:entries="@array/day_start_titles"
+            app:entryValues="@array/day_start_values"
+            app:iconSpaceReserved="false"
+            app:key="dayStartHour"
+            app:title="Day starts at"
+            app:useSimpleSummaryProvider="true" />
+
+        <SwitchPreferenceCompat
+            app:defaultValue="@bool/default_include_declined"
+            app:iconSpaceReserved="false"
+            app:key="includeDeclined"
+            app:summary="Struck through, below the timeline"
+            app:title="Declined meetings" />
+
+        <SwitchPreferenceCompat
+            app:defaultValue="@bool/default_include_all_day"
+            app:iconSpaceReserved="false"
+            app:key="includeAllDay"
+            app:title="All-day events" />
+
+        <EditTextPreference
+            app:defaultValue="@string/default_hidden_titles"
+            app:dialogMessage="One title per line. Events with these exact titles are hidden, whoever created them. Case doesn't matter."
+            app:iconSpaceReserved="false"
+            app:key="hiddenTitles"
+            app:title="Hide events titled" />
+
+        <MultiSelectListPreference
+            app:iconSpaceReserved="false"
+            app:key="hiddenCalendars"
+            app:title="Hide calendars" />
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        app:iconSpaceReserved="false"
+        app:title="Appearance">
+
+        <ListPreference
+            app:defaultValue="@string/default_appearance"
+            app:entries="@array/appearance_titles"
+            app:entryValues="@array/appearance_values"
+            app:iconSpaceReserved="false"
+            app:key="appearance"
+            app:title="Theme"
+            app:useSimpleSummaryProvider="true" />
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        app:iconSpaceReserved="false"
+        app:isPreferenceVisible="false"
+        app:key="done"
+        app:title="Marked done" />
+</PreferenceScreen>

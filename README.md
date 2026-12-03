@@ -59,6 +59,18 @@ The desktop widget needs an Apple Development certificate: macOS 26 and later dr
 
 Every push builds the app on GitHub Actions on macOS 15 with Xcode 16, with the newest Xcode on macOS 26, and on macOS 26 with only the newest Command Line Tools Apple offers for it. It checks the widget's signature and sandbox, has macOS register the widget, launches the app for 10 seconds to catch crashes on startup, and checks that it wrote the widget's snapshot. It also draws the widget at each size with `scripts/widget-previews.swift`: light, dark, and vibrant, an imitation of how macOS draws widgets in one tint while another app is in front. The images are under the run's artifacts. A separate check fails the build if any SwiftUI macro such as `@State` appears in the sources, because on the macOS 27 SDK those need a plugin that only Xcode ships. See `.github/workflows/build.yml`.
 
+## Android widget
+
+`android/` is a home screen widget for Android phones with the same look and rules: the current or next meeting with Join and a checkmark to end it early, and the rest of the day under it with back-to-back runs, colored gaps, and declined and all-day rows. It reads the calendars synced to the phone, so it doesn't need the Mac. Its size picks the layout: small shows the top meeting (tap anywhere to join), wide adds the next three, and tall adds the whole list, which scrolls. Tapping a meeting opens it in the phone's calendar app.
+
+**Install**: on the phone, open [the android-latest release](https://github.com/sagar-vib/upnext/releases/tag/android-latest), download `Upnext.apk` and open it, allowing installs from the browser when Android asks. Open Upnext, allow calendar access and tap **Add the widget to your home screen**. Its settings (days shown, when the day starts, declined and all-day events, hidden titles and calendars, theme) are kept on the phone, apart from the Mac's; long-press the widget to reach them. From a computer, `adb install -r Upnext.apk` works too.
+
+**Updates**: every push to main that changes `android/` republishes the release; download and open the new APK to update. It installs over the old one because CI signs each release with the same key, which `android/scripts/setup-signing.sh` creates once and keeps in the repository's Actions secrets.
+
+**Limits**: Android's calendar provider has no field for conference links, so a Google Meet link is found only when the invite puts it in the location or description. Zoom and Teams invites usually do. Done marks stay on the phone.
+
+**CI**: `.github/workflows/android.yml` runs the unit tests (the Mac app's agenda scenarios, ported), lint and both builds on Linux, then hosts the widget on an emulator with sample meetings and screenshots it in light mode, after tapping its Mark as done checkmark, and in dark mode. The screenshots are under the run's artifacts. Android changes don't start the macOS builds.
+
 ## Editing in Xcode
 
 `open Package.swift` opens the project in Xcode for editing. Run it with `./build.sh` rather than Xcode's Run button, because calendar access needs the app bundle and its Info.plist.
@@ -102,6 +114,13 @@ Sources/Upnext/
     MeetingAlert.swift           upcoming meeting popup
     SettingsView.swift           settings window
     Components.swift             shared buttons and surfaces
+android/app/src/main/java/com/sidd/upnext/
+  agenda/                        the Mac app's agenda rules in plain Kotlin: top card, timeline, wording, links
+  data/                          reads the phone's calendars and Upnext's settings
+  widget/                        the Glance widget, its actions and its refresh schedule
+  SettingsActivity.kt            the app's settings screen
+android/app/src/debug/           sample meetings and a widget host for CI's emulator screenshots
+android/scripts/                 the emulator screenshots, and the one-time signing key setup
 ```
 
 ## Customizing

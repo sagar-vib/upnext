@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The dotted line beside a gap between meetings, tinted with the gap's color. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="2dp"
+    android:height="24dp"
+    android:viewportWidth="2"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M0,1a1,1 0 1,0 2,0a1,1 0 1,0 -2,0M0,5a1,1 0 1,0 2,0a1,1 0 1,0 -2,0M0,9a1,1 0 1,0 2,0a1,1 0 1,0 -2,0M0,13a1,1 0 1,0 2,0a1,1 0 1,0 -2,0M0,17a1,1 0 1,0 2,0a1,1 0 1,0 -2,0M0,21a1,1 0 1,0 2,0a1,1 0 1,0 -2,0" />
+</vector>
