@@ -93,6 +93,32 @@ class AgendaTest {
     }
 
     @Test
+    fun theMeetingOnNowStaysWithTheTopCardOnceTheNextTakesIt() {
+        // A ends as B starts, C follows B. Six minutes before B, B has the card.
+        val screen = agenda(meeting("A", -24, 6), meeting("B", 6, 36), meeting("C", 36, 51)).screen(now, fmt)
+        assertEquals("B", screen.featured?.line?.event?.title)
+        assertEquals("A meets B back to back", listOf("run^:Back to back | A | Back to back | C"), titles(screen.items))
+        val a = (screen.items[0] as Item.Run).parts.filterIsInstance<Part.Meeting>().first().line
+        assertTrue("A is highlighted, with its checkmark", a.isOngoing)
+
+        assertEquals(
+            "A overlaps B by the 10 minutes they share",
+            listOf("run^:Overlaps 10 min | A | Back to back | C"),
+            titles(agenda(meeting("A", -24, 16), meeting("B", 6, 36), meeting("C", 36, 51)).screen(now, fmt).items),
+        )
+        assertEquals(
+            "X overlaps Y for Y's 30 minutes, not from X's start",
+            listOf("run^:Overlaps 30 min | X"),
+            titles(agenda(meeting("X", -20, 40), meeting("Y", -5, 25)).screen(now, fmt).items),
+        )
+        assertEquals(
+            "A ends before B starts, so it waits below the timeline instead of joining B's bar",
+            listOf("run^:Back to back | C", "aside:A"),
+            titles(agenda(meeting("A", -24, 2), meeting("B", 6, 36), meeting("C", 36, 51)).screen(now, fmt).items),
+        )
+    }
+
+    @Test
     fun declinedMeetingsGoBelowTheTimelineBeforeAllDayEvents() {
         val agenda = agenda(allDay("Release week"), meeting("Lunch", 30, 60, declined = true), meeting("A", 90, 120))
         val screen = agenda.screen(now, fmt)

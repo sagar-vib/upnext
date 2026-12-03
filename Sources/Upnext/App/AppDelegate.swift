@@ -113,7 +113,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Ends the top card's meeting early, so the dropdown and menu bar move on to the next one.
     private func markCurrentDone() {
         let now = Date()
-        guard let event = store.featured(at: now), event.isOngoing(at: now) else {
+        guard let event = store.current(at: now) else {
             NSSound.beep()
             return
         }

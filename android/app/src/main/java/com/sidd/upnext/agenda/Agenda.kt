@@ -63,40 +63,49 @@ data class DaySection(
     val offset: Int,
     val isFirst: Boolean,
     val events: List<Event>,
-    /** End of the top card's meeting when it's on this day, so the first gap counts from it. */
-    val startsAfter: Instant?,
+    /** The top card's meeting when it's on this day, so the timeline starts from it. */
+    val topMeeting: Event?,
 ) {
     /**
      * The day as a timeline: meetings with no free time between them share one bar, with a "Back
-     * to back" or "Overlaps" label where each joins the one before. Free time gets a gap row.
-     * Declined meetings go below the timeline, then all-day events.
+     * to back" or "Overlaps" label where each joins the ones before. Free time gets a gap row. A
+     * meeting that touches or overlaps the top card's meeting begins with a label too, continuing
+     * that bar, even one that started first (the meeting on now, once the next one takes the
+     * card). Below the timeline: meetings on now that end before the top card's starts, declined
+     * meetings, then all-day events.
      */
     fun items(now: Instant, fmt: Fmt): List<Item> {
         val items = mutableListOf<Item>()
         title(fmt)?.let { items += Item.Day(it, subtitle(fmt)) }
         var run = mutableListOf<Part>()
-        var busyUntil = startsAfter
-        for(event in events.filter { it.isBusy }) {
-            val end = busyUntil
-            if(end != null && event.start <= end) {
-                run += Part.Join(fmt.joinLabel(Duration.between(event.start, minOf(end, event.end))))
+        // The time the current run covers, which starts as the top card's meeting.
+        var covered = topMeeting?.let { Span(it.start, it.end) }
+        for(event in events.filter { it.isBusy && !endsBeforeTopMeeting(it) }) {
+            val span = covered
+            if(span != null && event.start <= span.end && event.end >= span.start) {
+                run += Part.Join(fmt.joinLabel(Duration.between(maxOf(span.start, event.start), minOf(span.end, event.end))))
+                covered = Span(minOf(span.start, event.start), maxOf(span.end, event.end))
             } else {
                 if(run.isNotEmpty()) {
                     items += run.toRun()
                     run = mutableListOf()
                 }
-                if(end != null) {
-                    val gap = Duration.between(end, event.start)
+                if(span != null) {
+                    val gap = Duration.between(span.end, event.start)
                     items += Item.Gap(fmt.duration(gap), Urgency.of(gap))
                 }
+                covered = Span(event.start, event.end)
             }
             run += Part.Meeting(fmt.line(event, now))
-            busyUntil = if(end == null) event.end else maxOf(end, event.end)
         }
         if(run.isNotEmpty()) items += run.toRun()
+        val finishing = events.filter { it.isBusy && endsBeforeTopMeeting(it) }
         val declined = events.filter { !it.isAllDay && !it.isBusy }
-        return items + (declined + events.filter { it.isAllDay }).map { Item.Aside(fmt.line(it, now)) }
+        return items + (finishing + declined + events.filter { it.isAllDay }).map { Item.Aside(fmt.line(it, now)) }
     }
+
+    /** On now but over before the top card's meeting starts, so it isn't part of what follows. */
+    private fun endsBeforeTopMeeting(event: Event): Boolean = topMeeting != null && event.end < topMeeting.start
 
     /** Nil for today, which the top card already stands for. */
     private fun title(fmt: Fmt): String? = when {
@@ -107,6 +116,8 @@ data class DaySection(
 
     private fun subtitle(fmt: Fmt): String =
         if(isFirst && offset == 1) "Tomorrow · ${fmt.shortDate(start)}" else fmt.shortDate(start)
+
+    private data class Span(val start: Instant, val end: Instant)
 
     private fun List<Part>.toRun(): Item.Run =
         Item.Run(filterIsInstance<Part.Meeting>().first().line.event.color, this)
@@ -163,7 +174,7 @@ class Agenda(
                 offset = offset,
                 isFirst = sections.isEmpty(),
                 events = onDay,
-                startsAfter = if(featuredOnDay) featured.end else null,
+                topMeeting = if(featuredOnDay) featured else null,
             )
         }
         return sections
