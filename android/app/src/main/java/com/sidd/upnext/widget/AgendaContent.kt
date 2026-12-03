@@ -141,7 +141,7 @@ private fun FeaturedBlock(featured: Featured, compact: Boolean, palette: Palette
             Text(
                 featured.label,
                 GlanceModifier.defaultWeight(),
-                style = TextStyle(color = palette.event(event.color), fontSize = 11.sp, fontWeight = FontWeight.Medium),
+                style = TextStyle(color = palette.eventText(event.color), fontSize = 11.sp, fontWeight = FontWeight.Medium),
                 maxLines = 1,
             )
             if(line.isOngoing) DoneButton(event, palette)

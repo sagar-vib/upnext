@@ -115,6 +115,15 @@ public extension Color {
         self.init(nsColor: NSColor(hex: hex))
     }
 
+    /// A calendar color, given as 0xRRGGBB, for text: darkened in light mode and lightened in dark
+    /// mode only as far as it takes to read clearly.
+    static func readable(hex: UInt32) -> Color {
+        adaptive(
+            light: TextContrast.readable(hex, on: TextContrast.lightBackground),
+            dark: TextContrast.readable(hex, on: TextContrast.darkBackground)
+        )
+    }
+
     /// One sRGB color, given as 0xRRGGBB, in light mode and another in dark mode.
     static func adaptive(light: UInt32, dark: UInt32) -> Color {
         Color(nsColor: NSColor(name: nil) { appearance in

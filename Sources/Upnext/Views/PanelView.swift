@@ -155,7 +155,7 @@ private struct FeaturedSection: View {
             HStack {
                 Text(Fmt.relative(event, now: now, workDay: workDay))
                     .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(event.color)
+                    .foregroundStyle(Color.readable(hex: event.colorHex))
                 Spacer()
                 Text(Fmt.range(event))
                     .font(.system(size: 11))
