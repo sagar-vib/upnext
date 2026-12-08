@@ -26,6 +26,8 @@ struct AgendaEntry: TimelineEntry {
     /// Shown instead of meetings.
     let message: String?
     let appearance: String?
+    /// Shown on the large widget's Join button.
+    var joinShortcut: String?
 }
 
 /// Steps through the moments the app worked out. The app rewrites the file as time passes
@@ -60,7 +62,13 @@ struct AgendaProvider: TimelineProvider {
             return [AgendaEntry(date: now, content: nil, message: "Open Upnext to update your meetings.", appearance: snapshot.appearance)]
         }
         return snapshot.entries[current...].enumerated().map { index, moment in
-            AgendaEntry(date: index == 0 ? now : moment.date, content: moment, message: nil, appearance: snapshot.appearance)
+            AgendaEntry(
+                date: index == 0 ? now : moment.date,
+                content: moment,
+                message: nil,
+                appearance: snapshot.appearance,
+                joinShortcut: snapshot.joinShortcut
+            )
         }
     }
 }
@@ -76,6 +84,7 @@ extension AgendaEntry {
                 color: color,
                 service: link ? "Google Meet" : nil,
                 isDeclined: false,
+                isBusy: true,
                 isOngoing: ongoing
             )
         }
@@ -95,6 +104,6 @@ extension AgendaEntry {
                 .run(color: 0x007AFF, continuesAbove: false, entries: [.event(event("Sprint planning", "2:00 PM - 3:00 PM (1 hr)"))]),
             ]
         )
-        return AgendaEntry(date: Date(), content: content, message: nil, appearance: nil)
+        return AgendaEntry(date: Date(), content: content, message: nil, appearance: nil, joinShortcut: "⌥V")
     }()
 }

@@ -9,11 +9,15 @@ public struct WidgetSnapshot: Codable, Equatable {
     public var message: String?
     /// "light", "dark", or nil to follow the system.
     public var appearance: String?
+    /// The system-wide join shortcut, "⌥V", shown on the large widget's Join button as in the
+    /// dropdown. Nil while system-wide shortcuts are off.
+    public var joinShortcut: String?
 
-    public init(entries: [Entry], message: String? = nil, appearance: String? = nil) {
+    public init(entries: [Entry], message: String? = nil, appearance: String? = nil, joinShortcut: String? = nil) {
         self.entries = entries
         self.message = message
         self.appearance = appearance
+        self.joinShortcut = joinShortcut
     }
 
     /// The widget's contents from `date` until the next entry.
@@ -27,6 +31,13 @@ public struct WidgetSnapshot: Codable, Equatable {
             self.featured = featured
             self.rows = rows
         }
+
+        /// True when the list starts by continuing the top card's bar, as when the next meeting
+        /// follows straight on from it.
+        public var listJoinsTopMeeting: Bool {
+            if case .run(_, true, _)? = rows.first { return true }
+            return false
+        }
     }
 
     /// The meeting on the top card.
@@ -34,10 +45,16 @@ public struct WidgetSnapshot: Codable, Equatable {
         public var event: Event
         /// "In 12 min", "Now · 18 min left".
         public var label: String
+        /// The meeting's rooms, or its location when it has none, shown under Join.
+        public var place: String?
+        /// True when `place` lists rooms rather than a location, for its icon.
+        public var placeIsRooms: Bool
 
-        public init(event: Event, label: String) {
+        public init(event: Event, label: String, place: String? = nil, placeIsRooms: Bool = false) {
             self.event = event
             self.label = label
+            self.place = place
+            self.placeIsRooms = placeIsRooms
         }
     }
 
@@ -51,16 +68,22 @@ public struct WidgetSnapshot: Codable, Equatable {
         public var color: UInt32
         /// "Google Meet", for "Join Google Meet". Set only when the event has a meeting link.
         public var service: String?
+        /// "Not responded" or "Maybe", shown after the time in the list.
+        public var reply: String?
         public var isDeclined: Bool
+        /// False for declined meetings and all-day events, which the list dims.
+        public var isBusy: Bool
         public var isOngoing: Bool
 
-        public init(id: String, title: String, time: String, color: UInt32, service: String?, isDeclined: Bool, isOngoing: Bool) {
+        public init(id: String, title: String, time: String, color: UInt32, service: String?, reply: String? = nil, isDeclined: Bool, isBusy: Bool, isOngoing: Bool) {
             self.id = id
             self.title = title
             self.time = time
             self.color = color
             self.service = service
+            self.reply = reply
             self.isDeclined = isDeclined
+            self.isBusy = isBusy
             self.isOngoing = isOngoing
         }
     }
@@ -70,6 +93,7 @@ public struct WidgetSnapshot: Codable, Equatable {
         /// A later day's header: "Tomorrow" with "Thu, Nov 26".
         case day(title: String, subtitle: String)
         /// Meetings sharing one bar, with labels where each joins the one before.
+        /// `continuesAbove`: it starts with a label, continuing the top card's bar.
         case run(color: UInt32, continuesAbove: Bool, entries: [RunEntry])
         /// Free time between meetings: "20 min".
         case gap(text: String, urgency: GapUrgency)

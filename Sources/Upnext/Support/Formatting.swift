@@ -38,6 +38,15 @@ enum Fmt {
         return length > 0 ? "\(span) (\(duration(length)))" : span
     }
 
+    /// Your reply, shown after a listed meeting's time: "Not responded" or "Maybe".
+    static func reply(_ event: CalendarEvent) -> String? {
+        switch event.myStatus {
+        case .pending: "Not responded"
+        case .tentative: "Maybe"
+        default: nil
+        }
+    }
+
     /// "Today", "Tomorrow" or the weekday of `date`, for a day `offset` days from today.
     static func dayTitle(offset: Int, date: Date) -> String {
         switch offset {

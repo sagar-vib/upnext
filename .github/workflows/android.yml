@@ -83,6 +83,18 @@ jobs:
           working-directory: android
           script: ./scripts/widget-previews.sh
 
+      - name: Print widget previews (temporary)
+        if: always()
+        run: |
+          for name in light dark; do
+            f="build/previews/$name.png"
+            [ -f "$f" ] || continue
+            echo "PREVIEW-BEGIN $name"
+            base64 -w0 "$f"
+            echo
+            echo "PREVIEW-END $name"
+          done
+
       - uses: actions/upload-artifact@v5
         if: always()
         with:

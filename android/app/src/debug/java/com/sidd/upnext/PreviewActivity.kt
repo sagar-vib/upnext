@@ -94,9 +94,9 @@ private object SampleCalendar {
         fun at(minutes: Long) = now.plus(Duration.ofMinutes(minutes))
 
         event(resolver, personal, "Hiring sync", at(-30), at(15))
-        event(resolver, work, "Design review", at(-20), at(25), location = "https://us02web.zoom.us/j/81234567890?pwd=abc")
+        event(resolver, work, "Design review", at(-20), at(25), location = "Board room 2", description = "https://us02web.zoom.us/j/81234567890?pwd=abc")
         event(resolver, personal, "1:1 with Priya", at(25), at(55), description = "Join with Google Meet: https://meet.google.com/abc-defg-hij")
-        event(resolver, work, "Sprint planning", at(70), at(130))
+        val planning = event(resolver, work, "Sprint planning", at(70), at(130))
         event(resolver, work, "Standup", at(135), at(150))
         event(resolver, work, "Vendor call", at(140), at(170), location = "https://teams.microsoft.com/l/meetup-join/19%3ameeting_abc")
         val lunch = event(resolver, personal, "Team lunch", at(200), at(260))
@@ -106,13 +106,18 @@ private object SampleCalendar {
         val tomorrow = LocalDate.now(ZoneId.systemDefault()).plusDays(1).atTime(10, 0).atZone(ZoneId.systemDefault()).toInstant()
         event(resolver, work, "Quarterly review", tomorrow, tomorrow.plus(Duration.ofHours(1)))
 
-        // Declined: the calendar owner's own attendee row.
+        // The calendar owner's own replies: declined, and not yet answered.
+        reply(resolver, lunch, Attendees.ATTENDEE_STATUS_DECLINED)
+        reply(resolver, planning, Attendees.ATTENDEE_STATUS_INVITED)
+    }
+
+    private fun reply(resolver: ContentResolver, event: Long, status: Int) {
         resolver.insert(Attendees.CONTENT_URI, ContentValues().apply {
-            put(Attendees.EVENT_ID, lunch)
+            put(Attendees.EVENT_ID, event)
             put(Attendees.ATTENDEE_EMAIL, ACCOUNT)
             put(Attendees.ATTENDEE_RELATIONSHIP, Attendees.RELATIONSHIP_ATTENDEE)
             put(Attendees.ATTENDEE_TYPE, Attendees.TYPE_REQUIRED)
-            put(Attendees.ATTENDEE_STATUS, Attendees.ATTENDEE_STATUS_DECLINED)
+            put(Attendees.ATTENDEE_STATUS, status)
         })
     }
 

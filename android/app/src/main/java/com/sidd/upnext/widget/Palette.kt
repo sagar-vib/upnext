@@ -16,6 +16,7 @@ internal class Palette(private val appearance: Appearance) {
     val background = adaptive(lightBackground, darkBackground)
     val primary = adaptive(Color(0xFF1C1C1E), Color(0xFFF2F2F7))
     val secondary = adaptive(Color(0xFF6E6E73), Color(0xFF98989F))
+    val tertiary = adaptive(Color(0xFFAEAEB2), Color(0xFF636366))
     val accent = adaptive(Color(0xFF007AFF), Color(0xFF0A84FF))
     val onAccent = ColorProvider(Color.White)
 

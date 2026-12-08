@@ -13,17 +13,13 @@ struct EventRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(event.title)
-                        .font(.system(size: 13, weight: .medium))
-                        .strikethrough(event.myStatus == .declined)
-                        .foregroundStyle(event.isBusy ? .primary : .secondary)
-                        .lineLimit(1)
-                    Text(subtitle)
-                        .font(.system(size: 11))
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                }
+                EventText(
+                    title: event.title,
+                    time: Fmt.range(event),
+                    reply: Fmt.reply(event),
+                    isDeclined: event.myStatus == .declined,
+                    isBusy: event.isBusy
+                )
                 Spacer(minLength: 6)
                 trailing
             }
@@ -38,14 +34,6 @@ struct EventRow: View {
         .contentShape(Rectangle())
         .onHover { hovering.wrappedValue = $0 }
         .onTapGesture(perform: onToggle)
-    }
-
-    private var subtitle: String {
-        switch event.myStatus {
-        case .pending: "\(Fmt.range(event)) · Not responded"
-        case .tentative: "\(Fmt.range(event)) · Maybe"
-        default: Fmt.range(event)
-        }
     }
 
     /// In progress and not declined: highlighted and marked "Now".
@@ -64,9 +52,7 @@ struct EventRow: View {
             }
             .buttonStyle(PillButtonStyle())
         } else if isNow {
-            Text("Now")
-                .font(.system(size: 10, weight: .semibold))
-                .foregroundStyle(Color.readable(hex: event.colorHex))
+            NowLabel(color: event.colorHex)
         } else if let link = event.meeting {
             Image(systemName: "video")
                 .font(.system(size: 11))
@@ -130,24 +116,6 @@ struct GuestList: View {
                     .foregroundStyle(.secondary)
                     .padding(.leading, 20)
             }
-        }
-    }
-}
-
-struct DetailLine: View {
-    let systemImage: String
-    let text: String
-
-    var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 6) {
-            Image(systemName: systemImage)
-                .font(.system(size: 10))
-                .foregroundStyle(.secondary)
-                .frame(width: 14)
-            Text(text)
-                .font(.system(size: 11))
-                .lineLimit(2)
-                .fixedSize(horizontal: false, vertical: true)
         }
     }
 }

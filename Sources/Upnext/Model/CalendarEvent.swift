@@ -114,6 +114,11 @@ struct CalendarEvent: Identifiable {
         return location.range(of: #"^https?://\S+$"#, options: .regularExpression) == nil ? location : nil
     }
 
+    /// Meeting rooms, or the location when there are none, as the top card shows under Join.
+    var place: String? {
+        rooms.isEmpty ? displayLocation : rooms.joined(separator: ", ")
+    }
+
     private static func hex(_ color: NSColor) -> UInt32 {
         guard let rgb = color.usingColorSpace(.sRGB) else { return 0x007AFF }
         func byte(_ component: CGFloat) -> UInt32 { UInt32((min(max(component, 0), 1) * 255).rounded()) }

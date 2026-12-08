@@ -27,7 +27,8 @@ class AgendaTest {
         declined: Boolean = false,
         link: MeetingLink? = null,
         id: String = title,
-    ) = Event(id, 1, title, at(start), at(end), isAllDay = false, color = 0xFF039BE5.toInt(), isDeclined = declined, meeting = link)
+        reply: Reply? = null,
+    ) = Event(id, 1, title, at(start), at(end), isAllDay = false, color = 0xFF039BE5.toInt(), isDeclined = declined, meeting = link, reply = reply)
 
     /** An all-day event on the date [days] from today. */
     private fun allDay(title: String, days: Long = 0): Event {
@@ -116,6 +117,31 @@ class AgendaTest {
             listOf("run^:Back to back | C", "aside:A"),
             titles(agenda(meeting("A", -24, 2), meeting("B", 6, 36), meeting("C", 36, 51)).screen(now, fmt).items),
         )
+    }
+
+    @Test
+    fun theListContinuesTheTopCardsBarOnlyWhenTheNextMeetingFollowsStraightOn() {
+        val straightOn = agenda(meeting("A", 20, 50), meeting("B", 50, 80)).screen(now, fmt)
+        assertEquals("A", straightOn.featured?.line?.event?.title)
+        assertTrue("B starts as A ends", straightOn.listJoinsTopMeeting)
+
+        val gap = agenda(meeting("A", 20, 50), meeting("B", 55, 80)).screen(now, fmt)
+        assertFalse("Five minutes between them", gap.listJoinsTopMeeting)
+
+        assertFalse("Nothing after the top card", agenda(meeting("A", 20, 50)).screen(now, fmt).listJoinsTopMeeting)
+    }
+
+    @Test
+    fun listedMeetingsShowYourOpenReply() {
+        val screen = agenda(
+            meeting("A", 20, 50),
+            meeting("B", 60, 90, reply = Reply.Pending),
+            meeting("C", 100, 130, reply = Reply.Tentative),
+        ).screen(now, fmt)
+        val lines = screen.laterLines.associate { it.event.title to it.reply }
+        assertEquals("Not responded", lines["B"])
+        assertEquals("Maybe", lines["C"])
+        assertNull("The top card shows only the time", screen.featured?.line?.reply)
     }
 
     @Test

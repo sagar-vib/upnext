@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import UpnextShared
 
 struct VisualEffectBackground: NSViewRepresentable {
     var material: NSVisualEffectView.Material = .popover
@@ -57,19 +58,11 @@ struct IconButton: View {
     }
 }
 
-/// Full-width accent button used for "Join Google Meet".
+/// Full-width accent button used for "Join Google Meet", drawn like the desktop widget's.
 struct JoinButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(size: 12.5, weight: .semibold))
-            .foregroundStyle(.white)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 7)
-            .frame(maxWidth: .infinity)
-            .background(
-                Color.accentColor.opacity(configuration.isPressed ? 0.75 : 1),
-                in: RoundedRectangle(cornerRadius: 7, style: .continuous)
-            )
+            .joinButtonFace(pressed: configuration.isPressed)
             .contentShape(Rectangle())
     }
 }

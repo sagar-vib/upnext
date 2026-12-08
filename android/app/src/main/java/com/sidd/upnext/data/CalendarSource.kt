@@ -13,6 +13,7 @@ import android.provider.CalendarContract.Instances
 import com.sidd.upnext.agenda.Agenda
 import com.sidd.upnext.agenda.Event
 import com.sidd.upnext.agenda.MeetingLinks
+import com.sidd.upnext.agenda.Reply
 import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
@@ -49,6 +50,8 @@ class CalendarSource(private val context: Context) {
         val begin = cursor.getLong(BEGIN)
         val end = cursor.getLong(END)
         val isAllDay = cursor.getInt(ALL_DAY) == 1
+        val status = cursor.getInt(SELF_STATUS)
+        val location = cursor.getString(LOCATION)
         fun time(millis: Long): Instant = if(isAllDay) {
             Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate().atStartOfDay(zone).toInstant()
         } else {
@@ -62,11 +65,17 @@ class CalendarSource(private val context: Context) {
             end = time(end),
             isAllDay = isAllDay,
             color = cursor.getInt(COLOR) or OPAQUE,
-            isDeclined = cursor.getInt(SELF_STATUS) == Attendees.ATTENDEE_STATUS_DECLINED,
+            isDeclined = status == Attendees.ATTENDEE_STATUS_DECLINED,
             isCanceled = cursor.getInt(STATUS) == Events.STATUS_CANCELED,
             // Android's calendar provider has no conference link field, so Meet links are found
             // only when the invite puts them in the location or description.
-            meeting = MeetingLinks.detect(null, cursor.getString(LOCATION), cursor.getString(DESCRIPTION)),
+            meeting = MeetingLinks.detect(null, location, cursor.getString(DESCRIPTION)),
+            reply = when(status) {
+                Attendees.ATTENDEE_STATUS_INVITED -> Reply.Pending
+                Attendees.ATTENDEE_STATUS_TENTATIVE -> Reply.Tentative
+                else -> null
+            },
+            location = location,
         )
     }
 

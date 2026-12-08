@@ -8,25 +8,29 @@ import AppKit
 import SwiftUI
 import WidgetKit
 
-func event(_ title: String, _ time: String, color: UInt32 = 0x5AC8FA, link: Bool = true, declined: Bool = false, ongoing: Bool = false) -> WidgetSnapshot.Event {
+func event(_ title: String, _ time: String, color: UInt32 = 0x5AC8FA, link: Bool = true, reply: String? = nil, declined: Bool = false, ongoing: Bool = false) -> WidgetSnapshot.Event {
     WidgetSnapshot.Event(
         id: title,
         title: title,
         time: time,
         color: color,
         service: link ? "Zoom" : nil,
+        reply: reply,
         isDeclined: declined,
+        isBusy: !declined && time != "All day",
         isOngoing: ongoing
     )
 }
 
-func run(_ events: [WidgetSnapshot.Event], joins: [String] = []) -> WidgetSnapshot.Row {
-    var entries: [WidgetSnapshot.RunEntry] = []
+/// Meetings sharing a bar, each after the first joining the one before with its label in `joins`.
+/// `continuing` starts with a label too, carrying on the top card's bar.
+func run(_ events: [WidgetSnapshot.Event], joins: [String] = [], continuing: String? = nil) -> WidgetSnapshot.Row {
+    var entries: [WidgetSnapshot.RunEntry] = continuing.map { [.join(text: $0)] } ?? []
     for (index, event) in events.enumerated() {
         if index > 0 { entries.append(.join(text: joins[index - 1])) }
         entries.append(.event(event))
     }
-    return .run(color: events[0].color, continuesAbove: false, entries: entries)
+    return .run(color: events[0].color, continuesAbove: continuing != nil, entries: entries)
 }
 
 /// More than the large widget can hold, like a full day.
@@ -36,7 +40,7 @@ let busy = WidgetSnapshot.Entry(
     rows: [
         .aside(event("Refresh slow moving programs", "All day", color: 0x8E8E93, link: false)),
         .day(title: "Tomorrow", subtitle: "Tue, 1 Dec"),
-        run([event("Syncup for appointments", "3:00 PM - 3:30 PM (30 min)")]),
+        run([event("Syncup for appointments", "3:00 PM - 3:30 PM (30 min)", reply: "Not responded")]),
         .gap(text: "4 hr 30 min", urgency: .roomy),
         run([event("Refresh metrics", "8:00 PM - 9:00 PM (1 hr)")]),
         .gap(text: "1 hr", urgency: .roomy),
@@ -47,11 +51,33 @@ let busy = WidgetSnapshot.Entry(
     ]
 )
 
+/// The next meeting followed straight on by two more, so its bar runs on into the list.
+let chain = WidgetSnapshot.Entry(
+    date: Date(),
+    featured: WidgetSnapshot.Featured(
+        event: event("ViB Emails Transition - Weekly Project Update", "9:45 PM - 10:30 PM (45 min)"),
+        label: "In 24 min",
+        place: "Board room 2",
+        placeIsRooms: true
+    ),
+    rows: [
+        run(
+            [event("Team Piston syncup for Tue and Thu", "10:30 PM - 11:00 PM (30 min)"), event("Retool Intro Call with Barrett Wellington", "11:00 PM - 11:30 PM (30 min)", reply: "Maybe")],
+            joins: ["Back to back"],
+            continuing: "Back to back"
+        ),
+        .aside(event("Prepare Payments by claim demo", "All day", link: false)),
+        .day(title: "Tomorrow", subtitle: "Wed, Dec 9"),
+        run([event("VIB - IntelliGen Sprint Review & Showcase", "7:30 PM - 8:30 PM (1 hr)")]),
+    ]
+)
+
 /// A meeting on now and a few more.
 let quiet = WidgetSnapshot.Entry(
     date: Date(),
     featured: WidgetSnapshot.Featured(event: event("Standup", "10:00 AM - 10:30 AM (30 min)", ongoing: true), label: "Now · 18 min left"),
     rows: [
+        run([event("Design review", "9:30 AM - 10:15 AM (45 min)", color: 0xFF9F0A, ongoing: true)], continuing: "Overlaps 15 min"),
         .gap(text: "10 min", urgency: .tight),
         run([event("Pipeline review", "10:40 AM - 11:10 AM (30 min)")]),
         .aside(event("Release freeze", "All day", color: 0xAF52DE, link: false)),
@@ -100,7 +126,7 @@ func sheet(_ entry: WidgetSnapshot.Entry, scheme: ColorScheme, vibrant: Bool) ->
     HStack(alignment: .top, spacing: 24) {
         ForEach(families.indices, id: \.self) { index in
             let (family, size) = families[index]
-            let tile = AgendaContent(entry: AgendaEntry(date: entry.date, content: entry, message: nil, appearance: nil), family: family)
+            let tile = AgendaContent(entry: AgendaEntry(date: entry.date, content: entry, message: nil, appearance: nil, joinShortcut: "⌥V"), family: family)
                 .environment(\.widgetIsVibrant, vibrant)
                 .padding(16)
                 .frame(width: size.width, height: size.height)
@@ -125,7 +151,7 @@ let output = URL(fileURLWithPath: CommandLine.arguments.dropFirst().first ?? "wi
 try FileManager.default.createDirectory(at: output, withIntermediateDirectories: true)
 
 MainActor.assumeIsolated {
-    for (name, entry) in [("busy", busy), ("quiet", quiet)] {
+    for (name, entry) in [("chain", chain), ("busy", busy), ("quiet", quiet)] {
         for (style, scheme, appearance) in [("light", ColorScheme.light, NSAppearance.Name.aqua), ("dark", .dark, .darkAqua), ("vibrant", .dark, .darkAqua)] {
             let renderer = ImageRenderer(content: sheet(entry, scheme: scheme, vibrant: style == "vibrant"))
             renderer.scale = 2

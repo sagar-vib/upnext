@@ -22,7 +22,11 @@ enum WidgetSnapshotBuilder {
         let entries = moments(after: now, events: store.events, workDay: prefs.workDay).map {
             entry(at: $0, store: store, workDay: prefs.workDay)
         }
-        return WidgetSnapshot(entries: entries, appearance: appearance)
+        return WidgetSnapshot(
+            entries: entries,
+            appearance: appearance,
+            joinShortcut: prefs.globalShortcuts ? HotKey.joinMeeting.display : nil
+        )
     }
 
     /// How often to ask WidgetKit to reload even when nothing visible changed.
@@ -40,7 +44,7 @@ enum WidgetSnapshotBuilder {
     /// new one shows something the old one never did. Rolling the minutes forward alone isn't
     /// a change, which keeps reloads within WidgetKit's daily budget.
     static func changed(from old: WidgetSnapshot?, to new: WidgetSnapshot) -> Bool {
-        guard let old, old.message == new.message, old.appearance == new.appearance else { return true }
+        guard let old, old.message == new.message, old.appearance == new.appearance, old.joinShortcut == new.joinShortcut else { return true }
         let oldEntries = Dictionary(old.entries.map { ($0.date, $0) }, uniquingKeysWith: { first, _ in first })
         return new.entries.contains { entry in
             oldEntries[entry.date].map { $0 != entry } ?? false
@@ -78,7 +82,12 @@ enum WidgetSnapshotBuilder {
         return WidgetSnapshot.Entry(
             date: date,
             featured: featured.map {
-                WidgetSnapshot.Featured(event: event($0, at: date), label: Fmt.relative($0, now: date, workDay: workDay))
+                WidgetSnapshot.Featured(
+                    event: event($0, at: date),
+                    label: Fmt.relative($0, now: date, workDay: workDay),
+                    place: $0.place,
+                    placeIsRooms: !$0.rooms.isEmpty
+                )
             },
             rows: Array(rows.prefix(rowLimit))
         )
@@ -112,7 +121,9 @@ enum WidgetSnapshotBuilder {
             time: Fmt.range(event),
             color: event.colorHex,
             service: event.meeting?.service.name,
+            reply: Fmt.reply(event),
             isDeclined: event.myStatus == .declined,
+            isBusy: event.isBusy,
             isOngoing: event.isBusy && event.isOngoing(at: date)
         )
     }

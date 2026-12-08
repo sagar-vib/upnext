@@ -68,7 +68,15 @@ wait_for 'text="Design review"'
 shot light
 
 # Hiring sync, on now alongside Design review, is in the list with a checkmark of its own.
-if [ "$(screen_text | grep -o 'content-desc="Mark as done"' | wc -l)" -lt 5 ]; then
+# The lists can fill in a moment after the rest, so this waits for them.
+checkmarks() {
+    screen_text | grep -o 'content-desc="Mark as done"' | wc -l
+}
+for _ in $(seq 1 10); do
+    [ "$(checkmarks)" -ge 5 ] && break
+    sleep 3
+done
+if [ "$(checkmarks)" -lt 5 ]; then
     echo "::error::Expected checkmarks on the top cards and on Hiring sync in the lists"
     exit 1
 fi
