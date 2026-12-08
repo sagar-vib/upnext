@@ -1,6 +1,7 @@
 package com.sidd.upnext.agenda
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 import java.time.Duration
 import java.time.Instant
@@ -42,5 +43,15 @@ class FmtTest {
         assertEquals("In 13 hr", fmt.relative(event(13 * 60, 14 * 60), now, workDay))
         assertEquals("Tomorrow, 9:00 AM", fmt.relative(event(23 * 60, 24 * 60), now, workDay))
         assertEquals("Sunday, 10:00 AM", fmt.relative(event(3 * 24 * 60, 3 * 24 * 60 + 30), now, workDay))
+    }
+
+    @Test
+    fun placeLeavesOutABareMeetingLink() {
+        fun place(location: String?) = Event("e", 1, "e", now, now, false, 0, false, location = location).place
+        assertEquals("Board room 2", place(" Board room 2 "))
+        assertNull(place("https://us02web.zoom.us/j/81234567890?pwd=abc"))
+        assertEquals("Zoom: https://us02web.zoom.us/j/1", place("Zoom: https://us02web.zoom.us/j/1"))
+        assertNull(place(""))
+        assertNull(place(null))
     }
 }

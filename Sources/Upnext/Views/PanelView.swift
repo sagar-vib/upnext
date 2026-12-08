@@ -210,14 +210,7 @@ private struct FeaturedSection: View {
     @ViewBuilder private var joinButton: some View {
         if let link = event.meeting {
             Button { EventActions.join(event) } label: {
-                HStack(spacing: 6) {
-                    Image(systemName: "video.fill")
-                    Text("Join \(link.service.name)")
-                    Spacer(minLength: 0)
-                    if let joinShortcut {
-                        Text(joinShortcut).opacity(0.7)
-                    }
-                }
+                JoinButtonLabel(text: "Join \(link.service.name)", shortcut: joinShortcut)
             }
             .buttonStyle(JoinButtonStyle())
         }
@@ -225,22 +218,17 @@ private struct FeaturedSection: View {
 
     @ViewBuilder private var details: some View {
         let guests = showsGuests.wrappedValue ? event.guests : []
-        if !guests.isEmpty || place != nil {
+        if !guests.isEmpty || event.place != nil {
             VStack(alignment: .leading, spacing: 3) {
                 if !guests.isEmpty {
                     GuestList(guests: guests)
                 }
-                if let place {
+                if let place = event.place {
                     DetailLine(systemImage: event.rooms.isEmpty ? "mappin.and.ellipse" : "building.2", text: place)
                 }
             }
             .foregroundStyle(.secondary)
         }
-    }
-
-    /// Meeting rooms, or the location when there are none.
-    private var place: String? {
-        event.rooms.isEmpty ? event.displayLocation : event.rooms.joined(separator: ", ")
     }
 }
 
@@ -315,28 +303,6 @@ private struct EventList: View {
             onToggle: { expandedID.wrappedValue = expandedID.wrappedValue == rowID ? nil : rowID },
             markDone: { markDone(event) }
         )
-    }
-}
-
-private struct DayHeader: View {
-    let title: String
-    let subtitle: String
-    let isFirst: Bool
-
-    var body: some View {
-        HStack(spacing: 6) {
-            Text(title.uppercased())
-                .font(.system(size: 10, weight: .semibold))
-                .tracking(0.6)
-                .foregroundStyle(.secondary)
-            Text(subtitle)
-                .font(.system(size: 10))
-                .foregroundStyle(.tertiary)
-            Spacer()
-        }
-        .padding(.horizontal, 8)
-        .padding(.top, isFirst ? 2 : 12)
-        .padding(.bottom, 4)
     }
 }
 

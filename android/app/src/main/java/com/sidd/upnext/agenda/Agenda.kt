@@ -22,8 +22,8 @@ enum class Urgency {
     }
 }
 
-/** A meeting as the widget lists it. */
-data class Line(val event: Event, val time: String, val isOngoing: Boolean)
+/** A meeting as the widget lists it. [reply] is "Not responded" or "Maybe", shown after the time. */
+data class Line(val event: Event, val time: String, val isOngoing: Boolean, val reply: String? = null)
 
 /** The current or next meeting, on the top card. */
 data class Featured(val line: Line, val label: String)
@@ -52,6 +52,10 @@ sealed interface Part {
 }
 
 data class Screen(val featured: Featured?, val items: List<Item>) {
+    /** True when the list starts by continuing the top card's bar, as when the next meeting follows straight on. */
+    val listJoinsTopMeeting: Boolean
+        get() = featured != null && (items.firstOrNull() as? Item.Run)?.continuesAbove == true
+
     /** Meetings after the top one, in order, for the medium widget. */
     val laterLines: List<Line>
         get() = items.filterIsInstance<Item.Run>().flatMap { run -> run.parts.filterIsInstance<Part.Meeting>().map { it.line } }
@@ -123,7 +127,7 @@ data class DaySection(
         Item.Run(filterIsInstance<Part.Meeting>().first().line.event.color, this)
 }
 
-fun Fmt.line(event: Event, now: Instant): Line = Line(event, range(event), event.isBusy && event.isOngoing(now))
+fun Fmt.line(event: Event, now: Instant): Line = Line(event, range(event), event.isBusy && event.isOngoing(now), reply(event.reply))
 
 /**
  * The events to show and what the widget makes of them at any moment, following the Mac app's

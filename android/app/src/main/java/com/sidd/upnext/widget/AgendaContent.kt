@@ -43,6 +43,7 @@ import com.sidd.upnext.agenda.Event
 import com.sidd.upnext.agenda.Featured
 import com.sidd.upnext.agenda.Item
 import com.sidd.upnext.agenda.Line
+import com.sidd.upnext.agenda.MeetingLink
 import com.sidd.upnext.agenda.Part
 import com.sidd.upnext.agenda.Screen
 import com.sidd.upnext.agenda.Urgency
@@ -85,7 +86,7 @@ internal fun AgendaContent(model: WidgetModel) {
             screen == null -> Message(palette)
             Sizes.isTall(size) -> TallAgenda(screen, palette)
             Sizes.isWide(size) -> WideAgenda(screen, palette)
-            featured != null -> FeaturedBlock(featured, compact = true, palette, palette.background, GlanceModifier.fillMaxSize())
+            featured != null -> CompactFeatured(featured, palette, GlanceModifier.fillMaxSize())
             else -> NothingLeft(palette)
         }
     }
@@ -96,14 +97,14 @@ private fun WideAgenda(screen: Screen, palette: Palette) {
     Row(GlanceModifier.fillMaxSize()) {
         val featured = screen.featured
         if(featured != null) {
-            FeaturedBlock(featured, compact = true, palette, palette.background, GlanceModifier.defaultWeight().fillMaxHeight())
+            CompactFeatured(featured, palette, GlanceModifier.defaultWeight().fillMaxHeight())
         } else {
             Box(GlanceModifier.defaultWeight()) { NothingLeft(palette) }
         }
         Spacer(GlanceModifier.width(14.dp))
         Column(GlanceModifier.defaultWeight().fillMaxHeight()) {
             screen.laterLines.take(3).forEach { line ->
-                Timeline(palette.event(line.event.color), palette) { EventLine(line, palette) }
+                Timeline(palette.event(line.event.color), palette) { EventLine(line, palette, compact = true) }
                 Spacer(GlanceModifier.height(1.dp))
             }
         }
@@ -114,16 +115,16 @@ private fun WideAgenda(screen: Screen, palette: Palette) {
 private fun TallAgenda(screen: Screen, palette: Palette) {
     Column(GlanceModifier.fillMaxSize()) {
         val featured = screen.featured
+        // When the next meeting follows straight on, the top card's bar runs on into the list's.
+        val continues = screen.listJoinsTopMeeting
         if(featured != null) {
-            val surface = palette.tinted(featured.line.event.color, 0.10f)
-            val card = GlanceModifier.fillMaxWidth().background(surface).cornerRadius(10.dp).padding(10.dp)
-            FeaturedBlock(featured, compact = false, palette, surface, card)
-            Spacer(GlanceModifier.height(8.dp))
+            TopCard(featured, continues, palette)
+            if(!continues) Spacer(GlanceModifier.height(8.dp))
         } else if(screen.items.isEmpty()) {
             NothingLeft(palette)
         }
-        // Starts right under the top card and scrolls.
-        LazyColumn(GlanceModifier.fillMaxWidth().defaultWeight()) {
+        // Starts right under the top card and scrolls. Inset so its bars line up with the top card's, 10dp in.
+        LazyColumn(GlanceModifier.fillMaxWidth().defaultWeight().padding(horizontal = 2.dp)) {
             itemsIndexed(screen.items) { index, item ->
                 Box(GlanceModifier.padding(bottom = 1.dp)) { AgendaItem(item, index == 0, palette) }
             }
@@ -131,9 +132,83 @@ private fun TallAgenda(screen: Screen, palette: Palette) {
     }
 }
 
-/** The current or next meeting: when, what, a checkmark to end it early, and a Join button. */
+/**
+ * The tall widget's top card, laid out like the Mac dropdown's: when, with the time beside it when
+ * there's room, the title beside its bar, Join, and the location. When the next meeting follows
+ * straight on, the bar runs down past Join, which moves in beside it, and out of the card into the list.
+ */
 @Composable
-private fun FeaturedBlock(featured: Featured, compact: Boolean, palette: Palette, surface: ColorProvider, modifier: GlanceModifier) {
+private fun TopCard(featured: Featured, continuesIntoList: Boolean, palette: Palette) {
+    val line = featured.line
+    val event = line.event
+    val surface = palette.tinted(event.color, 0.10f)
+    val bar = palette.event(event.color)
+    // A narrow widget has no room for the time beside the label, so it goes under the title.
+    val timeBesideLabel = Sizes.isWide(LocalSize.current)
+    Column(
+        GlanceModifier.fillMaxWidth().background(surface).cornerRadius(10.dp)
+            // The bar reaches the card's bottom edge, where the list's bar carries on.
+            .padding(start = 10.dp, top = 10.dp, end = 10.dp, bottom = if(continuesIntoList) 0.dp else 10.dp),
+    ) {
+        Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                featured.label,
+                GlanceModifier.defaultWeight(),
+                style = TextStyle(color = palette.eventText(event.color), fontSize = 11.sp, fontWeight = FontWeight.Medium),
+                maxLines = 1,
+            )
+            if(timeBesideLabel) {
+                Spacer(GlanceModifier.width(8.dp))
+                Text(line.time, style = TextStyle(color = palette.secondary, fontSize = 11.sp), maxLines = 1)
+            }
+            if(line.isOngoing) DoneButton(event, palette)
+        }
+        Spacer(GlanceModifier.height(9.dp))
+        val time = if(timeBesideLabel) null else line.time
+        if(continuesIntoList) {
+            Barred(bar, surface, gap = 8.dp, GlanceModifier.fillMaxWidth()) {
+                CardTitle(event, time, palette)
+                CardDetails(event, palette)
+                Spacer(GlanceModifier.height(10.dp))
+            }
+        } else {
+            Barred(bar, surface, gap = 8.dp, GlanceModifier.fillMaxWidth()) { CardTitle(event, time, palette) }
+            CardDetails(event, palette)
+        }
+    }
+}
+
+@Composable
+private fun CardTitle(event: Event, time: String?, palette: Palette) {
+    Column(GlanceModifier.fillMaxWidth().clickable(openEvent(event))) {
+        Text(event.title, style = TextStyle(color = palette.primary, fontSize = 14.sp, fontWeight = FontWeight.Medium), maxLines = 2)
+        if(time != null) {
+            Spacer(GlanceModifier.height(2.dp))
+            Text(time, style = TextStyle(color = palette.secondary, fontSize = 11.sp), maxLines = 1)
+        }
+    }
+}
+
+/** Join, then the location, under the top card's title. */
+@Composable
+private fun CardDetails(event: Event, palette: Palette) {
+    event.meeting?.let { meeting ->
+        Spacer(GlanceModifier.height(9.dp))
+        JoinButton(meeting, "Join ${meeting.service.label}", palette)
+    }
+    event.place?.let { place ->
+        Spacer(GlanceModifier.height(9.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Image(ImageProvider(R.drawable.ic_place), null, GlanceModifier.size(12.dp), colorFilter = ColorFilter.tint(palette.secondary))
+            Spacer(GlanceModifier.width(8.dp))
+            Text(place, style = TextStyle(color = palette.secondary, fontSize = 11.sp), maxLines = 2)
+        }
+    }
+}
+
+/** The small and wide widgets' top meeting: when, the title and time beside its bar, and Join at the bottom. */
+@Composable
+private fun CompactFeatured(featured: Featured, palette: Palette, modifier: GlanceModifier) {
     val line = featured.line
     val event = line.event
     Column(modifier) {
@@ -147,31 +222,31 @@ private fun FeaturedBlock(featured: Featured, compact: Boolean, palette: Palette
             if(line.isOngoing) DoneButton(event, palette)
         }
         Spacer(GlanceModifier.height(6.dp))
-        Barred(palette.event(event.color), surface, gap = 8.dp, GlanceModifier.fillMaxWidth().clickable(openEvent(event))) {
+        Barred(palette.event(event.color), palette.background, gap = 8.dp, GlanceModifier.fillMaxWidth().clickable(openEvent(event))) {
             Text(event.title, style = TextStyle(color = palette.primary, fontSize = 14.sp, fontWeight = FontWeight.Medium), maxLines = 2)
             Spacer(GlanceModifier.height(2.dp))
-            Text(line.time, style = TextStyle(color = palette.secondary, fontSize = 11.sp), maxLines = if(compact) 2 else 1)
+            Text(line.time, style = TextStyle(color = palette.secondary, fontSize = 11.sp), maxLines = 2)
         }
-        if(compact) {
-            // Keeps Join at the bottom of the small and wide widgets.
-            Spacer(GlanceModifier.defaultWeight())
-        }
+        // Keeps Join at the bottom.
+        Spacer(GlanceModifier.defaultWeight())
         event.meeting?.let { meeting ->
             Spacer(GlanceModifier.height(6.dp))
-            Row(
-                GlanceModifier.fillMaxWidth().height(32.dp).background(palette.accent).cornerRadius(8.dp).clickable(join(meeting)),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Image(ImageProvider(R.drawable.ic_video), null, GlanceModifier.size(15.dp), colorFilter = ColorFilter.tint(palette.onAccent))
-                Spacer(GlanceModifier.width(6.dp))
-                Text(
-                    if(compact) "Join" else "Join ${meeting.service.label}",
-                    style = TextStyle(color = palette.onAccent, fontSize = 12.sp, fontWeight = FontWeight.Medium),
-                    maxLines = 1,
-                )
-            }
+            JoinButton(meeting, "Join", palette)
         }
+    }
+}
+
+/** The Mac dropdown's Join button: the camera and label at the left. */
+@Composable
+private fun JoinButton(meeting: MeetingLink, text: String, palette: Palette) {
+    Row(
+        GlanceModifier.fillMaxWidth().height(32.dp).background(palette.accent).cornerRadius(7.dp)
+            .padding(horizontal = 12.dp).clickable(join(meeting)),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Image(ImageProvider(R.drawable.ic_video), null, GlanceModifier.size(15.dp), colorFilter = ColorFilter.tint(palette.onAccent))
+        Spacer(GlanceModifier.width(6.dp))
+        Text(text, style = TextStyle(color = palette.onAccent, fontSize = 12.5.sp, fontWeight = FontWeight.Medium), maxLines = 1)
     }
 }
 
@@ -179,10 +254,13 @@ private fun FeaturedBlock(featured: Featured, compact: Boolean, palette: Palette
 @Composable
 private fun AgendaItem(item: Item, isFirst: Boolean, palette: Palette) {
     when(item) {
-        is Item.Day -> Row(GlanceModifier.fillMaxWidth().padding(start = 8.dp, top = if(isFirst) 2.dp else 8.dp, bottom = 3.dp)) {
-            Text(item.title, style = TextStyle(color = palette.primary, fontSize = 11.sp, fontWeight = FontWeight.Medium), maxLines = 1)
+        is Item.Day -> Row(
+            GlanceModifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = if(isFirst) 2.dp else 12.dp, bottom = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(item.title.uppercase(), style = TextStyle(color = palette.secondary, fontSize = 10.sp, fontWeight = FontWeight.Medium), maxLines = 1)
             Spacer(GlanceModifier.width(6.dp))
-            Text(item.subtitle, style = TextStyle(color = palette.secondary, fontSize = 11.sp), maxLines = 1)
+            Text(item.subtitle, style = TextStyle(color = palette.tertiary, fontSize = 10.sp), maxLines = 1)
         }
         is Item.Run -> Timeline(palette.event(item.color), palette) {
             item.parts.forEachIndexed { index, part ->
@@ -216,7 +294,7 @@ private fun AgendaItem(item: Item, isFirst: Boolean, palette: Palette) {
             }
         }
         is Item.Aside -> Box(GlanceModifier.padding(top = 4.dp)) {
-            Timeline(palette.event(item.line.event.color, 0.35f), palette) { EventLine(item.line, palette, muted = true) }
+            Timeline(palette.event(item.line.event.color, 0.35f), palette) { EventLine(item.line, palette) }
         }
     }
 }
@@ -243,13 +321,16 @@ private fun Barred(color: ColorProvider, surface: ColorProvider, gap: Dp, modifi
 }
 
 /**
- * One meeting: title over its time, highlighted while it's on. Muted below the timeline. The
- * meeting on now can be in the list once the next one takes the top card, so it has a checkmark.
+ * One meeting, like the Mac dropdown's rows: title over its time and your open reply, a camera
+ * when it has a meeting link, and while it's on, highlighted with "Now". The meeting on now can be
+ * in the list once the next one takes the top card, so it has a checkmark too. Declined meetings
+ * and all-day events are dimmed. The wide widget's narrow column leaves out Now and the camera, so
+ * the title and time have the room; the highlight still marks the meeting on now.
  */
 @Composable
-private fun EventLine(line: Line, palette: Palette, muted: Boolean = false) {
+private fun EventLine(line: Line, palette: Palette, compact: Boolean = false) {
     val event = line.event
-    val base = GlanceModifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 3.dp).clickable(openEvent(event))
+    val base = GlanceModifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 5.dp).clickable(openEvent(event))
     Row(
         if(line.isOngoing) base.background(palette.event(event.color, 0.14f)).cornerRadius(6.dp) else base,
         verticalAlignment = Alignment.CenterVertically,
@@ -258,16 +339,25 @@ private fun EventLine(line: Line, palette: Palette, muted: Boolean = false) {
             Text(
                 event.title,
                 style = TextStyle(
-                    color = if(muted) palette.secondary else palette.primary,
-                    fontSize = 12.sp,
+                    color = if(event.isBusy) palette.primary else palette.secondary,
+                    fontSize = 13.sp,
                     fontWeight = FontWeight.Medium,
                     textDecoration = if(event.isDeclined) TextDecoration.LineThrough else null,
                 ),
                 maxLines = 1,
             )
-            Text(line.time, style = TextStyle(color = palette.secondary, fontSize = 10.5.sp), maxLines = 1)
+            Text(line.reply?.let { "${line.time} · $it" } ?: line.time, style = TextStyle(color = palette.secondary, fontSize = 11.sp), maxLines = 1)
         }
-        if(line.isOngoing) DoneButton(event, palette)
+        if(line.isOngoing) {
+            if(!compact) {
+                Spacer(GlanceModifier.width(6.dp))
+                Text("Now", style = TextStyle(color = palette.eventText(event.color), fontSize = 10.sp, fontWeight = FontWeight.Medium), maxLines = 1)
+            }
+            DoneButton(event, palette)
+        } else if(event.meeting != null && !compact) {
+            Spacer(GlanceModifier.width(6.dp))
+            Image(ImageProvider(R.drawable.ic_video_outline), null, GlanceModifier.size(14.dp), colorFilter = ColorFilter.tint(palette.secondary))
+        }
     }
 }
 

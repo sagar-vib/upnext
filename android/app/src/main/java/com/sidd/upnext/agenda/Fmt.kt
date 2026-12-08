@@ -44,6 +44,13 @@ class Fmt(
         return if(rest == 0L) "$hours hr" else "$hours hr $rest min"
     }
 
+    /** Your reply, shown after a listed meeting's time: "Not responded" or "Maybe". */
+    fun reply(reply: Reply?): String? = when(reply) {
+        Reply.Pending -> "Not responded"
+        Reply.Tentative -> "Maybe"
+        null -> null
+    }
+
     /** Where a meeting joins the one before it: "Back to back" or "Overlaps 15 min". */
     fun joinLabel(overlap: Duration): String =
         if(overlap > Duration.ZERO) "Overlaps ${duration(overlap)}" else "Back to back"

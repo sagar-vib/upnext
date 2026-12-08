@@ -145,6 +145,17 @@ jobs:
           swiftc -O "$dir"/*.swift -o "$dir/widget-previews"
           "$dir/widget-previews" build/widget-previews
 
+      - name: Print widget previews (temporary)
+        if: matrix.toolchain == 'newest-xcode'
+        run: |
+          for name in chain-light chain-dark quiet-light busy-dark; do
+            sips -s format jpeg -s formatOptions 80 "build/widget-previews/$name.png" --out "/tmp/$name.jpg" >/dev/null
+            echo "PREVIEW-BEGIN $name"
+            base64 -i "/tmp/$name.jpg" | tr -d '\n'
+            echo
+            echo "PREVIEW-END $name"
+          done
+
       - name: Upload widget previews
         uses: actions/upload-artifact@v4
         with:
